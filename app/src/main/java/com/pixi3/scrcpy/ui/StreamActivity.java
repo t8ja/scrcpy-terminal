@@ -61,8 +61,9 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
     private volatile int videoHeight;
     private volatile List<ScrcpySession.AppEntry> cachedApps;
 
+    private static final String PREFS_NAME = "pixi3_scrcpy_prefs";
     private final StringBuilder logBuffer = new StringBuilder();
-    private boolean hudVisible = true;
+    private boolean hudVisible = false;
     private boolean toolbarVisible = false;
 
     @Override
@@ -73,6 +74,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         if (config == null) {
             config = new StreamConfig();
         }
+        hudVisible = config.showHud;
 
         if (config.lockLandscape) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
@@ -129,7 +131,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         rootContainer.addView(logOverlay, logLp);
 
-        // Live FPS / Drop / Bitrate / ADB Queue HUD (toggleable via ⋮ → HUD)
+        // Live FPS / Drop / Bitrate / ADB Queue HUD (toggleable via ⋮ → HUD or MainActivity checkbox)
         statsHud = new TextView(this);
         statsHud.setTextColor(0xFF76FF03);
         statsHud.setTypeface(Typeface.MONOSPACE);
@@ -154,6 +156,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         toolbar.setPadding(dp(6), dp(4), dp(6), dp(4));
 
         toolbar.addView(makeNavBtn("Apps", this::openAppLauncherDialog));
+        toolbar.addView(makeNavBtn("Full", this::forceMaximizeActiveApp));
         toolbar.addView(makeNavBtn("Back", () -> sendKey(KeyEvent.KEYCODE_BACK)));
         toolbar.addView(makeNavBtn("Home", () -> sendKey(KeyEvent.KEYCODE_HOME)));
         toolbar.addView(makeNavBtn("Recents", () -> sendKey(KeyEvent.KEYCODE_APP_SWITCH)));
@@ -168,6 +171,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         toolbar.addView(makeNavBtn("HUD", () -> {
             hudVisible = !hudVisible;
             statsHud.setVisibility(hudVisible ? View.VISIBLE : View.GONE);
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean("showHud", hudVisible).apply();
         }));
         toolbar.addView(makeNavBtn("Exit", this::disconnectAndFinish));
         topRight.addView(toolbar);
@@ -192,6 +196,27 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         rootContainer.addView(topRight, trLp);
 
         setContentView(rootContainer);
+    }
+
+    private void forceMaximizeActiveApp() {
+        ScrcpySession activeSession = session;
+        if (activeSession == null) return;
+        toolbarVisible = false;
+        toolbar.setVisibility(View.GONE);
+        int w = videoWidth > 0 ? videoWidth : 1280;
+        int h = videoHeight > 0 ? videoHeight : 800;
+        new Thread(() -> {
+            try {
+                String msg = activeSession.maximizeTopTask(w, h);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && msg != null && !msg.isEmpty()) {
+                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Resize error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        }, "maximize-task").start();
     }
 
     private void openAppLauncherDialog() {

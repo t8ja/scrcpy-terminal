@@ -40,6 +40,7 @@ public final class VideoDecoder {
     private final AdbStream videoStream;
     private final InputStream videoIn;
     private final Surface surface;
+    private final boolean patchSpsZeroReorder;
     private final Listener listener;
     private final AtomicBoolean running = new AtomicBoolean(true);
 
@@ -60,10 +61,11 @@ public final class VideoDecoder {
     private long syntheticFrameSeq = 1L;
     private long lastPacketArrivalMs = 0L;
 
-    public VideoDecoder(AdbStream videoStream, Surface surface, Listener listener) {
+    public VideoDecoder(AdbStream videoStream, Surface surface, boolean patchSpsZeroReorder, Listener listener) {
         this.videoStream = videoStream;
         this.videoIn = videoStream.getInputStream();
         this.surface = surface;
+        this.patchSpsZeroReorder = patchSpsZeroReorder;
         this.listener = listener;
     }
 
@@ -130,7 +132,17 @@ public final class VideoDecoder {
                     continue;
                 }
 
-                queuePacketToCodec(activeCodec, readBuffer, size, header.isConfig, header.isKeyFrame);
+                if (header.isConfig && patchSpsZeroReorder) {
+                    byte[] cfgCopy = new byte[size];
+                    System.arraycopy(readBuffer, 0, cfgCopy, 0, size);
+                    byte[] patched = H264SpsPatcher.patchConfigPacket(cfgCopy);
+                    if (patched != cfgCopy && listener != null) {
+                        listener.onLog("Patched H.264 SPS (max_num_reorder_frames=0)");
+                    }
+                    queuePacketToCodec(activeCodec, patched, patched.length, true, false);
+                } else {
+                    queuePacketToCodec(activeCodec, readBuffer, size, header.isConfig, header.isKeyFrame);
+                }
             }
         } catch (Exception e) {
             if (running.get() && listener != null) {

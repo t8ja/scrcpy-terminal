@@ -58,6 +58,9 @@ public final class MainActivity extends Activity {
     private EditText encoderInput;
     private CheckBox lockLandscapeCheck;
     private CheckBox screenOffCheck;
+    private CheckBox showHudCheck;
+    private CheckBox fullscreenAppsCheck;
+    private CheckBox spsPatchCheck;
     private TextView statusLogView;
 
     @Override
@@ -91,14 +94,14 @@ public final class MainActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Pixi 3 Scrcpy Client v2.1");
+        title.setText("Pixi 3 Scrcpy Client v2.2");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("MediaTek vdec-lowlatency • High-Perf Wi-Fi Lock • scrcpy v" + StreamConfig.SCRCPY_VERSION);
+        subtitle.setText("Zero-Reorder SPS Patch • Fullscreen Expansion • Persistent HUD Toggle");
         subtitle.setTextColor(0xFF8FA3BF);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setPadding(0, dp(2), 0, dp(12));
@@ -245,15 +248,38 @@ public final class MainActivity extends Activity {
         lockLandscapeCheck = new CheckBox(this);
         lockLandscapeCheck.setText("Lock Landscape");
         lockLandscapeCheck.setTextColor(Color.WHITE);
-        lockLandscapeCheck.setPadding(0, 0, dp(16), 0);
+        lockLandscapeCheck.setPadding(0, 0, dp(14), 0);
         checkRow.addView(lockLandscapeCheck);
 
+        showHudCheck = new CheckBox(this);
+        showHudCheck.setText("Show HUD");
+        showHudCheck.setTextColor(Color.WHITE);
+        showHudCheck.setPadding(0, 0, dp(14), 0);
+        checkRow.addView(showHudCheck);
+
         screenOffCheck = new CheckBox(this);
-        screenOffCheck.setText("Turn S10 OLED Off (Mode A/C)");
+        screenOffCheck.setText("S10 OLED Off (Mode A)");
         screenOffCheck.setTextColor(Color.WHITE);
         checkRow.addView(screenOffCheck);
 
         tuneCard.addView(checkRow);
+
+        LinearLayout checkRow2 = new LinearLayout(this);
+        checkRow2.setOrientation(LinearLayout.HORIZONTAL);
+        checkRow2.setPadding(0, dp(4), 0, 0);
+
+        fullscreenAppsCheck = new CheckBox(this);
+        fullscreenAppsCheck.setText("Fullscreen Apps (No Freeform)");
+        fullscreenAppsCheck.setTextColor(Color.WHITE);
+        fullscreenAppsCheck.setPadding(0, 0, dp(14), 0);
+        checkRow2.addView(fullscreenAppsCheck);
+
+        spsPatchCheck = new CheckBox(this);
+        spsPatchCheck.setText("Zero-Reorder SPS Patch");
+        spsPatchCheck.setTextColor(Color.WHITE);
+        checkRow2.addView(spsPatchCheck);
+
+        tuneCard.addView(checkRow2);
         root.addView(tuneCard);
 
         // Action buttons
@@ -292,7 +318,7 @@ public final class MainActivity extends Activity {
         statusLogView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         statusLogView.setBackground(makeRoundedDrawable(0xFF0A0D12, dp(6)));
         statusLogView.setPadding(dp(10), dp(8), dp(10), dp(8));
-        statusLogView.setText("Ready. Tip: Turn OFF Bluetooth on Pixi 3. Tap ⋮ → Apps inside stream to launch any S10 app.");
+        statusLogView.setText("Ready. Tip: Tap ⋮ → Full inside stream if any app opens in a small window, or ⋮ → HUD to toggle stats.");
         root.addView(statusLogView);
 
         scroll.addView(root);
@@ -318,7 +344,7 @@ public final class MainActivity extends Activity {
 
         int mode = prefs.getInt("mode", StreamConfig.MODE_OVERLAY_DISPLAY);
         if (prefsVersion < 2 && mode == StreamConfig.MODE_VIRTUAL_DISPLAY) {
-            mode = StreamConfig.MODE_OVERLAY_DISPLAY; // Upgrade default to Mode C for Android 16 app launch fix
+            mode = StreamConfig.MODE_OVERLAY_DISPLAY;
         }
         if (mode == StreamConfig.MODE_CROPPED_MIRROR) {
             modeCroppedRadio.setChecked(true);
@@ -349,6 +375,9 @@ public final class MainActivity extends Activity {
         encoderInput.setText(prefs.getString("encoder", ""));
         lockLandscapeCheck.setChecked(prefs.getBoolean("lockLandscape", true));
         screenOffCheck.setChecked(prefs.getBoolean("screenOffMirror", true));
+        showHudCheck.setChecked(prefs.getBoolean("showHud", false));
+        fullscreenAppsCheck.setChecked(prefs.getBoolean("fullscreenApps", true));
+        spsPatchCheck.setChecked(prefs.getBoolean("patchSpsZeroReorder", true));
 
         if (prefsVersion < 2) {
             prefs.edit()
@@ -405,6 +434,9 @@ public final class MainActivity extends Activity {
         cfg.videoEncoder = encoderInput.getText().toString().trim();
         cfg.lockLandscape = lockLandscapeCheck.isChecked();
         cfg.turnScreenOff = screenOffCheck.isChecked();
+        cfg.showHud = showHudCheck.isChecked();
+        cfg.fullscreenApps = fullscreenAppsCheck.isChecked();
+        cfg.patchSpsZeroReorder = spsPatchCheck.isChecked();
 
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                 .putInt("prefsVersion", 2)
@@ -420,6 +452,9 @@ public final class MainActivity extends Activity {
                 .putString("encoder", cfg.videoEncoder)
                 .putBoolean("lockLandscape", cfg.lockLandscape)
                 .putBoolean("screenOffMirror", cfg.turnScreenOff)
+                .putBoolean("showHud", cfg.showHud)
+                .putBoolean("fullscreenApps", cfg.fullscreenApps)
+                .putBoolean("patchSpsZeroReorder", cfg.patchSpsZeroReorder)
                 .apply();
 
         return cfg;
@@ -435,6 +470,8 @@ public final class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        // Sync Show HUD checkbox in case user toggled ⋮ → HUD during the stream
+        showHudCheck.setChecked(getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean("showHud", false));
         if (requestCode == REQUEST_STREAM && data != null) {
             String logs = data.getStringExtra(StreamActivity.EXTRA_LAST_LOGS);
             if (logs != null && !logs.trim().isEmpty()) {

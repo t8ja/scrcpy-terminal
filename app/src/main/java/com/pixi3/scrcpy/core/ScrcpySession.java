@@ -68,6 +68,9 @@ public final class ScrcpySession {
     private volatile VideoDecoder decoder;
     private volatile ControlSender controlSender;
     private volatile boolean createdOverlayDisplay = false;
+    private volatile boolean modifiedFreeformSetting = false;
+    private volatile String prevFreeformSetting = null;
+    private volatile int activeDisplayId = 0;
 
     private Thread sessionThread;
 
@@ -95,16 +98,31 @@ public final class ScrcpySession {
         }
         final boolean shouldDeleteOverlay = createdOverlayDisplay;
         createdOverlayDisplay = false;
+        final boolean shouldRestoreFreeform = modifiedFreeformSetting;
+        modifiedFreeformSetting = false;
+        final String restoreFreeformVal = prevFreeformSetting;
         final AdbConnection activeAdb = adb;
         final AdbStream vs = videoStream;
         final AdbStream cs = controlStream;
         final AdbStream ss = serverShellStream;
 
         Runnable teardown = () -> {
-            if (shouldDeleteOverlay && activeAdb != null && !activeAdb.isClosed()) {
-                try {
-                    activeAdb.execShell("settings delete global overlay_display_devices");
-                } catch (Exception ignored) {
+            if (activeAdb != null && !activeAdb.isClosed()) {
+                if (shouldDeleteOverlay) {
+                    try {
+                        activeAdb.execShell("settings delete global overlay_display_devices");
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (shouldRestoreFreeform) {
+                    try {
+                        if (restoreFreeformVal == null || restoreFreeformVal.isEmpty() || "null".equals(restoreFreeformVal)) {
+                            activeAdb.execShell("settings delete global enable_freeform_support");
+                        } else {
+                            activeAdb.execShell("settings put global enable_freeform_support " + restoreFreeformVal);
+                        }
+                    } catch (Exception ignored) {
+                    }
                 }
             }
             closeQuietly(vs);
@@ -135,6 +153,28 @@ public final class ScrcpySession {
                         + " cleanup=false list_apps=true"
         );
         return parseAppList(output);
+    }
+
+    /**
+     * Snaps the top app task on the active secondary display to full-screen windowing mode
+     * (WINDOWING_MODE_FULLSCREEN = 1) if Android 16 opened it in a constrained freeform box.
+     */
+    public String maximizeTopTask(int width, int height) throws IOException {
+        AdbConnection activeAdb = adb;
+        if (activeAdb == null || activeAdb.isClosed()) {
+            throw new IOException("ADB not connected");
+        }
+        int dispId = activeDisplayId;
+        String cmd = "sh -c '"
+                + "T=$(dumpsys activity containers | awk \"/Display #" + dispId + "/{f=1} /Display #/{if (!/Display #" + dispId + "/) f=0} f && /Task\\{/{print}\" | head -n 1 | sed -n \"s/.*#\\([0-9]*\\).*/\\1/p\"); "
+                + "if [ -n \"$T\" ]; then "
+                + "  wm set-ignore-orientation-request true -d " + dispId + " 2>/dev/null; "
+                + "  cmd activity task set-windowing-mode \"$T\" 1 2>/dev/null || am task resize \"$T\" 0 0 " + width + " " + height + " 2>/dev/null; "
+                + "  echo \"Resized task #$T on display " + dispId + "\"; "
+                + "else "
+                + "  echo \"No resizable task found on display " + dispId + "\"; "
+                + "fi'";
+        return activeAdb.execShell(cmd).trim();
     }
 
     public static List<AppEntry> parseAppList(String output) {
@@ -210,11 +250,16 @@ public final class ScrcpySession {
             pushServerIfNeeded();
             if (stopped.get()) return;
 
+            if (config.mode == StreamConfig.MODE_OVERLAY_DISPLAY || config.mode == StreamConfig.MODE_VIRTUAL_DISPLAY) {
+                applyFullScreenExpansionSettings();
+            }
+
             int resolvedDisplayId = 0;
             if (config.mode == StreamConfig.MODE_OVERLAY_DISPLAY) {
                 resolvedDisplayId = setupOverlayDisplay();
                 if (stopped.get()) return;
             }
+            activeDisplayId = resolvedDisplayId;
 
             int scid = new SecureRandom().nextInt() & 0x7FFFFFFF;
             String socketName = String.format(Locale.US, "localabstract:scrcpy_%08x", scid);
@@ -242,7 +287,7 @@ public final class ScrcpySession {
                 callback.onConnected(controlSender);
             }
 
-            decoder = new VideoDecoder(videoStream, surface, new VideoDecoder.Listener() {
+            decoder = new VideoDecoder(videoStream, surface, config.patchSpsZeroReorder, new VideoDecoder.Listener() {
                 @Override
                 public void onVideoSizeChanged(int width, int height) {
                     if (callback != null) callback.onVideoSizeChanged(width, height);
@@ -280,6 +325,21 @@ public final class ScrcpySession {
         }
     }
 
+    private void applyFullScreenExpansionSettings() {
+        try {
+            adb.execShell("settings put global force_resizable_activities 1; settings put global enable_non_resizable_multi_window 1");
+            if (config.fullscreenApps) {
+                prevFreeformSetting = adb.execShell("settings get global enable_freeform_support").trim();
+                adb.execShell("settings put global enable_freeform_support 0");
+                modifiedFreeformSetting = true;
+                log("Fullscreen mode: force_resizable=1, freeform=0");
+            } else {
+                log("Desktop mode: force_resizable=1, non_resizable_mw=1");
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private int setupOverlayDisplay() throws IOException, InterruptedException {
         String spec = config.getDisplaySpecOrDefault();
         String expectedWxH = spec.contains("/") ? spec.substring(0, spec.indexOf('/')) : spec;
@@ -296,6 +356,11 @@ public final class ScrcpySession {
             String out = adb.execShell(listCmd);
             int id = parseOverlayDisplayId(out, expectedWxH);
             if (id > 0) {
+                try {
+                    // Force portrait-locked apps to expand full-width across the 1280x800 landscape display
+                    adb.execShell("wm set-ignore-orientation-request true -d " + id);
+                } catch (Exception ignored) {
+                }
                 log("Overlay display ready: display_id=" + id + " (" + expectedWxH + ")");
                 return id;
             }

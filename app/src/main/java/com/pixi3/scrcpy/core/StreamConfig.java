@@ -27,6 +27,9 @@ public final class StreamConfig implements Serializable {
     public String videoEncoder = "";
     public boolean turnScreenOff = true;
     public boolean lockLandscape = true;
+    public boolean showHud = false;
+    public boolean fullscreenApps = true;
+    public boolean patchSpsZeroReorder = true;
 
     public String getDisplaySpecOrDefault() {
         return (virtualDisplaySpec != null && !virtualDisplaySpec.trim().isEmpty())
