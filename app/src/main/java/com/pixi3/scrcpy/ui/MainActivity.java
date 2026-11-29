@@ -91,14 +91,14 @@ public final class MainActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Pixi 3 Scrcpy Client v2.0");
+        title.setText("Pixi 3 Scrcpy Client v2.1");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Dual-Thread Zero-Queue MediaCodec • ADB Backpressure • scrcpy v" + StreamConfig.SCRCPY_VERSION);
+        subtitle.setText("MediaTek vdec-lowlatency • High-Perf Wi-Fi Lock • scrcpy v" + StreamConfig.SCRCPY_VERSION);
         subtitle.setTextColor(0xFF8FA3BF);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setPadding(0, dp(2), 0, dp(12));
@@ -488,7 +488,7 @@ public final class MainActivity extends Activity {
                     String output = adb.execShell(
                             "CLASSPATH=" + StreamConfig.REMOTE_SERVER_PATH
                                     + " app_process / com.genymobile.scrcpy.Server " + StreamConfig.SCRCPY_VERSION
-                                    + " list_encoders=true"
+                                    + " cleanup=false list_encoders=true"
                     );
                     List<String> h264Encoders = new ArrayList<>();
                     for (String line : output.split("\n")) {

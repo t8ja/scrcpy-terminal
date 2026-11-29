@@ -23,7 +23,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Manages the full lifecycle of a scrcpy v5.0.1 session over pure-Java ADB TCP/IP.
+ * Manages the full lifecycle of a scrcpy v5.0.1 session over pure-Java ADB TCP/IP:
+ * connect -> push server (if needed) -> optional Mode C overlay display setup ->
+ * start app_process -> open video (with backpressure) + control -> dual-thread decode.
  */
 public final class ScrcpySession {
 
@@ -43,7 +45,7 @@ public final class ScrcpySession {
         void onLog(String message);
         void onConnected(ControlSender controlSender);
         void onVideoSizeChanged(int width, int height);
-        void onStatsUpdated(int fps, int droppedFps, int kbps, int adbQueueDepth);
+        void onStatsUpdated(int fps, int droppedFps, int decodeMs, int codecBufDepth, int maxGapMs, int kbps, int adbQueueDepth);
         void onDisconnected(String reason);
     }
 
@@ -118,6 +120,10 @@ public final class ScrcpySession {
         }
     }
 
+    /**
+     * Queries installed launchable apps from the host over the active ADB connection
+     * (used by the in-stream App Launcher toolbar button).
+     */
     public List<AppEntry> queryInstalledApps() throws IOException {
         AdbConnection activeAdb = adb;
         if (activeAdb == null || activeAdb.isClosed()) {
@@ -126,7 +132,7 @@ public final class ScrcpySession {
         String output = activeAdb.execShell(
                 "CLASSPATH=" + StreamConfig.REMOTE_SERVER_PATH
                         + " app_process / com.genymobile.scrcpy.Server " + StreamConfig.SCRCPY_VERSION
-                        + " list_apps=true"
+                        + " cleanup=false list_apps=true"
         );
         return parseAppList(output);
     }
@@ -195,6 +201,12 @@ public final class ScrcpySession {
 
             if (stopped.get()) return;
 
+            // Kill any stale pixi3-scrcpy server process left over from rapid reconnects
+            try {
+                adb.execShell("pkill -f pixi3-scrcpy-server 2>/dev/null || true");
+            } catch (Exception ignored) {
+            }
+
             pushServerIfNeeded();
             if (stopped.get()) return;
 
@@ -222,8 +234,7 @@ public final class ScrcpySession {
             controlSender = new ControlSender(controlStream);
             controlSender.start();
 
-            if (config.turnScreenOff && (config.mode == StreamConfig.MODE_CROPPED_MIRROR
-                    || config.mode == StreamConfig.MODE_OVERLAY_DISPLAY)) {
+            if (config.turnScreenOff && config.mode == StreamConfig.MODE_CROPPED_MIRROR) {
                 controlSender.sendDisplayPower(false);
             }
 
@@ -238,8 +249,10 @@ public final class ScrcpySession {
                 }
 
                 @Override
-                public void onStatsUpdated(int fps, int droppedFps, int kbps, int adbQueueDepth) {
-                    if (callback != null) callback.onStatsUpdated(fps, droppedFps, kbps, adbQueueDepth);
+                public void onStatsUpdated(int fps, int droppedFps, int decodeMs, int codecBufDepth, int maxGapMs, int kbps, int adbQueueDepth) {
+                    if (callback != null) {
+                        callback.onStatsUpdated(fps, droppedFps, decodeMs, codecBufDepth, maxGapMs, kbps, adbQueueDepth);
+                    }
                 }
 
                 @Override
@@ -276,7 +289,7 @@ public final class ScrcpySession {
 
         String listCmd = "CLASSPATH=" + StreamConfig.REMOTE_SERVER_PATH
                 + " app_process / com.genymobile.scrcpy.Server " + StreamConfig.SCRCPY_VERSION
-                + " list_displays=true";
+                + " cleanup=false list_displays=true";
 
         for (int attempt = 0; attempt < 10 && !stopped.get(); attempt++) {
             Thread.sleep(350);

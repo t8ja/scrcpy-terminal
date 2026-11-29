@@ -2,11 +2,13 @@ package com.pixi3.scrcpy.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -37,7 +39,7 @@ import java.util.Locale;
 
 /**
  * Full-screen immersive SurfaceView streaming activity with zero-queue rendering,
- * live FPS/bitrate/queue HUD, and built-in S10 App Launcher (TYPE_START_APP).
+ * high-performance Wi-Fi lock, live latency HUD, and built-in S10 App Launcher (TYPE_START_APP).
  */
 public final class StreamActivity extends Activity implements SurfaceHolder.Callback {
 
@@ -53,6 +55,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
     private TextView menuToggleBtn;
 
     private ScrcpySession session;
+    private WifiManager.WifiLock wifiLock;
     private volatile ControlSender controlSender;
     private volatile int videoWidth;
     private volatile int videoHeight;
@@ -75,9 +78,32 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         }
 
+        acquireHighPerfWifiLock();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         applyImmersiveMode();
         buildUi();
+    }
+
+    private void acquireHighPerfWifiLock() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) {
+                wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "pixi3-scrcpy:highperf");
+                wifiLock.setReferenceCounted(false);
+                wifiLock.acquire();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void releaseWifiLock() {
+        try {
+            if (wifiLock != null && wifiLock.isHeld()) {
+                wifiLock.release();
+            }
+        } catch (Throwable ignored) {
+        }
+        wifiLock = null;
     }
 
     private void buildUi() {
@@ -314,13 +340,13 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
             }
 
             @Override
-            public void onStatsUpdated(int fps, int droppedFps, int kbps, int adbQueueDepth) {
+            public void onStatsUpdated(int fps, int droppedFps, int decodeMs, int codecBufDepth, int maxGapMs, int kbps, int adbQueueDepth) {
                 runOnUiThread(() -> {
                     if (hudVisible) {
                         statsHud.setText(String.format(
                                 Locale.US,
-                                "%dx%d | %d fps (drop %d) | %d kbps | q=%d",
-                                videoWidth, videoHeight, fps, droppedFps, kbps, adbQueueDepth
+                                "%dx%d | %dfps d:%d | dec:%dms b:%d | gap:%dms | %dk q:%d",
+                                videoWidth, videoHeight, fps, droppedFps, decodeMs, codecBufDepth, maxGapMs, kbps, adbQueueDepth
                         ));
                     }
                 });
@@ -519,6 +545,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
 
     @Override
     protected void onDestroy() {
+        releaseWifiLock();
         if (session != null) {
             session.stop();
             session = null;

@@ -6,8 +6,8 @@ SDK="${ANDROID_HOME:-/opt/android-sdk}"
 BUILD_TOOLS="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 
-VERSION_CODE=3
-VERSION_NAME="2.0-pixi3"
+VERSION_CODE=4
+VERSION_NAME="2.1-pixi3"
 
 OUT_DIR="$PROJECT_DIR/build/sdk-build"
 OBJ_DIR="$OUT_DIR/obj"
@@ -80,6 +80,7 @@ LATEST_APK="$APK_DIR/pixi3-scrcpy-release.apk"
   --out "$VERSIONED_APK" \
   "$OUT_DIR/aligned.apk"
 
+rm -f "${VERSIONED_APK}.idsig"
 cp -f "$VERSIONED_APK" "$LATEST_APK"
 
 "$BUILD_TOOLS/apksigner" verify --verbose "$VERSIONED_APK" | head -n 10

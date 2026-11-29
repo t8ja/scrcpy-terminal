@@ -9,11 +9,11 @@ import java.util.Locale;
 public final class StreamConfig implements Serializable {
 
     public static final String SCRCPY_VERSION = "5.0.1";
-    public static final String REMOTE_SERVER_PATH = "/data/local/tmp/scrcpy-server-" + SCRCPY_VERSION + ".jar";
+    public static final String REMOTE_SERVER_PATH = "/data/local/tmp/pixi3-scrcpy-server-" + SCRCPY_VERSION + ".jar";
 
     public static final int MODE_VIRTUAL_DISPLAY = 0; // Mode B: new_display=1280x800/200
     public static final int MODE_CROPPED_MIRROR = 1;  // Mode A: crop=1440:2304:0:0 + max_size
-    public static final int MODE_OVERLAY_DISPLAY = 2; // Mode C: overlay_display_devices
+    public static final int MODE_OVERLAY_DISPLAY = 2; // Mode C: overlay_display_devices (fixes Android 16 app launch!)
 
     public String host = "192.168.43.1";
     public int port = 5555;
@@ -23,7 +23,7 @@ public final class StreamConfig implements Serializable {
     public int maxSize = 1024;
     public int bitRate = 3_000_000;
     public int maxFps = 30;
-    public String videoCodecOptions = "";
+    public String videoCodecOptions = ""; // Blank avoids frequent IDR spikes & Exynos profile/level quirks
     public String videoEncoder = "";
     public boolean turnScreenOff = true;
     public boolean lockLandscape = true;
@@ -44,6 +44,7 @@ public final class StreamConfig implements Serializable {
                 .append(" app_process / com.genymobile.scrcpy.Server ").append(SCRCPY_VERSION)
                 .append(" scid=").append(String.format(Locale.US, "%08x", scid))
                 .append(" log_level=info")
+                .append(" cleanup=false")
                 .append(" tunnel_forward=true")
                 .append(" video=true")
                 .append(" audio=false")
