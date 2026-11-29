@@ -132,4 +132,9 @@ public final class ControlSender {
     public void sendExpandNotifications() {
         enqueue(ScrcpyProtocol.buildSimpleCommand(ScrcpyProtocol.TYPE_EXPAND_NOTIFICATION_PANEL), false);
     }
+
+    public void sendStartApp(String packageOrName) {
+        if (packageOrName == null || packageOrName.trim().isEmpty()) return;
+        enqueue(ScrcpyProtocol.buildStartApp(packageOrName.trim()), false);
+    }
 }

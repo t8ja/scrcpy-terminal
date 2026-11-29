@@ -129,25 +129,48 @@ public class ProtocolAndAdbTest {
         assertEquals(ScrcpyProtocol.TYPE_INJECT_KEYCODE, kb.get() & 0xFF);
         assertEquals(0, kb.get() & 0xFF);
         assertEquals(4, kb.getInt());
+        byte[] startApp = ScrcpyProtocol.buildStartApp("org.mozilla.firefox");
+        assertEquals(2 + "org.mozilla.firefox".length(), startApp.length);
+        assertEquals(ScrcpyProtocol.TYPE_START_APP, startApp[0] & 0xFF);
+        assertEquals("org.mozilla.firefox".length(), startApp[1] & 0xFF);
     }
 
     @Test
-    public void testStreamConfigCommandsAndGatewayFormat() {
+    public void testStreamConfigCommandsAndParsers() {
         StreamConfig cfg = new StreamConfig();
+        // Default is Mode C (Overlay Display) with blank codec options and 30 fps
+        assertEquals("", cfg.videoCodecOptions);
+        String cmdC = cfg.buildServerCommand(0x12345678, 3);
+        assertTrue(cmdC.contains("display_id=3"));
+        assertFalse(cmdC.contains("video_codec_options="));
+
+        cfg.mode = StreamConfig.MODE_VIRTUAL_DISPLAY;
         String cmdB = cfg.buildServerCommand(0x12345678);
         assertTrue(cmdB.contains("com.genymobile.scrcpy.Server 5.0.1"));
         assertTrue(cmdB.contains("scid=12345678"));
         assertTrue(cmdB.contains("new_display=1280x800/200"));
         assertTrue(cmdB.contains("display_ime_policy=local"));
         assertTrue(cmdB.contains("power_on=false"));
-        assertTrue(cmdB.contains("video_codec_options=i-frame-interval=2"));
 
         cfg.mode = StreamConfig.MODE_CROPPED_MIRROR;
         String cmdA = cfg.buildServerCommand(0x000000ff);
         assertTrue(cmdA.contains("scid=000000ff"));
         assertTrue(cmdA.contains("crop=1440:2304:0:0"));
-        assertTrue(cmdA.contains("max_size=1280"));
+        assertTrue(cmdA.contains("max_size=1024"));
 
+        // Overlay display ID parser
+        String displayList = "List of displays:\n    --display-id=0    (1440x3040)\n    --display-id=4    (1280x800)\n";
+        assertEquals(4, com.pixi3.scrcpy.core.ScrcpySession.parseOverlayDisplayId(displayList, "1280x800"));
+
+        // App list parser
+        String appList = "List of apps:\n * Settings                       com.android.settings\n - Firefox                        org.mozilla.firefox\n";
+        java.util.List<com.pixi3.scrcpy.core.ScrcpySession.AppEntry> apps =
+                com.pixi3.scrcpy.core.ScrcpySession.parseAppList(appList);
+        assertEquals(2, apps.size());
+        assertEquals("com.android.settings", apps.get(0).packageName);
+        assertEquals("org.mozilla.firefox", apps.get(1).packageName);
+
+        // 192.168.43.1 in little-endian int = 0x012BA8C0
         assertEquals("192.168.43.1", GatewayUtil.formatLittleEndianIpv4(0x012BA8C0));
     }
 }

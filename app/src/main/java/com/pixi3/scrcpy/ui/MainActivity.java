@@ -46,16 +46,18 @@ public final class MainActivity extends Activity {
 
     private EditText hostInput;
     private EditText portInput;
+    private RadioButton modeOverlayRadio;
     private RadioButton modeVirtualRadio;
     private RadioButton modeCroppedRadio;
     private EditText virtualSpecInput;
     private EditText cropSpecInput;
+    private EditText maxSizeInput;
     private EditText bitrateInput;
     private EditText fpsInput;
     private EditText codecOptsInput;
     private EditText encoderInput;
     private CheckBox lockLandscapeCheck;
-    private CheckBox screenOffMirrorCheck;
+    private CheckBox screenOffCheck;
     private TextView statusLogView;
 
     @Override
@@ -67,8 +69,12 @@ public final class MainActivity extends Activity {
         if (getIntent() != null && getIntent().getBooleanExtra("autoconnect", false)) {
             String extraHost = getIntent().getStringExtra("host");
             int extraPort = getIntent().getIntExtra("port", -1);
+            int extraMode = getIntent().getIntExtra("mode", -1);
             if (extraHost != null && !extraHost.isEmpty()) hostInput.setText(extraHost);
             if (extraPort > 0) portInput.setText(String.valueOf(extraPort));
+            if (extraMode == StreamConfig.MODE_VIRTUAL_DISPLAY) modeVirtualRadio.setChecked(true);
+            else if (extraMode == StreamConfig.MODE_CROPPED_MIRROR) modeCroppedRadio.setChecked(true);
+            else if (extraMode == StreamConfig.MODE_OVERLAY_DISPLAY) modeOverlayRadio.setChecked(true);
             launchStream();
         }
     }
@@ -80,23 +86,25 @@ public final class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(18);
+        int pad = dp(16);
         root.setPadding(pad, pad, pad, pad);
 
+        // Header
         TextView title = new TextView(this);
-        title.setText("Pixi 3 Scrcpy Client");
+        title.setText("Pixi 3 Scrcpy Client v2.0");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Low-Latency H.264 Client • Pure-Java ADB • scrcpy-server v" + StreamConfig.SCRCPY_VERSION);
+        subtitle.setText("Dual-Thread Zero-Queue MediaCodec • ADB Backpressure • scrcpy v" + StreamConfig.SCRCPY_VERSION);
         subtitle.setTextColor(0xFF8FA3BF);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        subtitle.setPadding(0, dp(2), 0, dp(14));
+        subtitle.setPadding(0, dp(2), 0, dp(12));
         root.addView(subtitle);
 
+        // Connection Card
         LinearLayout connCard = makeCard();
         connCard.addView(makeSectionLabel("S10 HOTSPOT ADB CONNECTION"));
 
@@ -121,19 +129,25 @@ public final class MainActivity extends Activity {
         connCard.addView(hostRow);
         root.addView(connCard);
 
+        // Display Mode Card
         LinearLayout modeCard = makeCard();
         modeCard.addView(makeSectionLabel("DISPLAY MODE"));
 
         RadioGroup modeGroup = new RadioGroup(this);
         modeGroup.setOrientation(RadioGroup.VERTICAL);
 
+        modeOverlayRadio = new RadioButton(this);
+        modeOverlayRadio.setText("Mode C: Overlay Display (1280×800 — Recommended for Android 16 app launches)");
+        modeOverlayRadio.setTextColor(Color.WHITE);
+        modeGroup.addView(modeOverlayRadio);
+
         modeVirtualRadio = new RadioButton(this);
-        modeVirtualRadio.setText("Mode B: Virtual Display (1280×800, cutout-free)");
+        modeVirtualRadio.setText("Mode B: Virtual Display (new_display — use ⋮ → Apps or Recents on Android 16)");
         modeVirtualRadio.setTextColor(Color.WHITE);
         modeGroup.addView(modeVirtualRadio);
 
         modeCroppedRadio = new RadioButton(this);
-        modeCroppedRadio.setText("Mode A: Cropped Main Screen (1440:2304)");
+        modeCroppedRadio.setText("Mode A: Cropped Main Screen (1440:2304 mirror)");
         modeCroppedRadio.setTextColor(Color.WHITE);
         modeGroup.addView(modeCroppedRadio);
 
@@ -143,27 +157,37 @@ public final class MainActivity extends Activity {
         specRow.setOrientation(LinearLayout.HORIZONTAL);
         specRow.setPadding(0, dp(8), 0, 0);
 
-        LinearLayout vdCol = makeLabeledField("Virtual Display (WxH/DPI)", virtualSpecInput = makeInput("1280x800/200", InputType.TYPE_CLASS_TEXT));
-        LinearLayout.LayoutParams col1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout vdCol = makeLabeledField("Mode B/C Display (WxH/DPI)", virtualSpecInput = makeInput("1280x800/200", InputType.TYPE_CLASS_TEXT));
+        LinearLayout.LayoutParams col1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f);
         col1.rightMargin = dp(8);
         specRow.addView(vdCol, col1);
 
-        LinearLayout cropCol = makeLabeledField("Mode A Crop (W:H:X:Y)", cropSpecInput = makeInput("1440:2304:0:0", InputType.TYPE_CLASS_TEXT));
-        LinearLayout.LayoutParams col2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout cropCol = makeLabeledField("Mode A Crop", cropSpecInput = makeInput("1440:2304:0:0", InputType.TYPE_CLASS_TEXT));
+        LinearLayout.LayoutParams col2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f);
+        col2.rightMargin = dp(8);
         specRow.addView(cropCol, col2);
+
+        LinearLayout maxCol = makeLabeledField("Mode A Max Size", maxSizeInput = makeInput("1024", InputType.TYPE_CLASS_NUMBER));
+        LinearLayout.LayoutParams col3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.8f);
+        specRow.addView(maxCol, col3);
 
         modeCard.addView(specRow);
 
+        // Quick DPI & Mode A resolution presets
         LinearLayout dpiRow = new LinearLayout(this);
         dpiRow.setOrientation(LinearLayout.HORIZONTAL);
         dpiRow.setPadding(0, dp(8), 0, 0);
-        dpiRow.addView(makePresetChip("160 DPI (Desktop)", () -> virtualSpecInput.setText("1280x800/160")));
-        dpiRow.addView(makePresetChip("200 DPI (Tablet)", () -> virtualSpecInput.setText("1280x800/200")));
-        dpiRow.addView(makePresetChip("213 DPI (Large)", () -> virtualSpecInput.setText("1280x800/213")));
+        dpiRow.addView(makePresetChip("160 DPI", () -> virtualSpecInput.setText("1280x800/160")));
+        dpiRow.addView(makePresetChip("200 DPI", () -> virtualSpecInput.setText("1280x800/200")));
+        dpiRow.addView(makePresetChip("213 DPI", () -> virtualSpecInput.setText("1280x800/213")));
+        dpiRow.addView(makePresetChip("A:960", () -> maxSizeInput.setText("960")));
+        dpiRow.addView(makePresetChip("A:1024", () -> maxSizeInput.setText("1024")));
+        dpiRow.addView(makePresetChip("A:1280", () -> maxSizeInput.setText("1280")));
         modeCard.addView(dpiRow);
 
         root.addView(modeCard);
 
+        // Stream Tuning Card
         LinearLayout tuneCard = makeCard();
         tuneCard.addView(makeSectionLabel("H.264 LOW-LATENCY TUNING (MT8127 / 2.4 GHz)"));
 
@@ -175,32 +199,43 @@ public final class MainActivity extends Activity {
         half1.rightMargin = dp(8);
         row1.addView(brCol, half1);
 
-        LinearLayout fpsCol = makeLabeledField("Max FPS", fpsInput = makeInput("40", InputType.TYPE_CLASS_NUMBER));
+        LinearLayout fpsCol = makeLabeledField("Max FPS", fpsInput = makeInput("30", InputType.TYPE_CLASS_NUMBER));
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         row1.addView(fpsCol, half2);
         tuneCard.addView(row1);
+
+        LinearLayout ratePresetRow = new LinearLayout(this);
+        ratePresetRow.setOrientation(LinearLayout.HORIZONTAL);
+        ratePresetRow.setPadding(0, dp(6), 0, 0);
+        ratePresetRow.addView(makePresetChip("1M", () -> bitrateInput.setText("1")));
+        ratePresetRow.addView(makePresetChip("2M", () -> bitrateInput.setText("2")));
+        ratePresetRow.addView(makePresetChip("3M", () -> bitrateInput.setText("3")));
+        ratePresetRow.addView(makePresetChip("4M", () -> bitrateInput.setText("4")));
+        ratePresetRow.addView(makePresetChip("24 fps", () -> fpsInput.setText("24")));
+        ratePresetRow.addView(makePresetChip("30 fps", () -> fpsInput.setText("30")));
+        ratePresetRow.addView(makePresetChip("40 fps", () -> fpsInput.setText("40")));
+        tuneCard.addView(ratePresetRow);
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setPadding(0, dp(8), 0, 0);
 
-        LinearLayout optsCol = makeLabeledField("Codec Options", codecOptsInput = makeInput("i-frame-interval=2", InputType.TYPE_CLASS_TEXT));
+        LinearLayout optsCol = makeLabeledField("Codec Options (blank = lowest latency)", codecOptsInput = makeInput("blank (recommended)", InputType.TYPE_CLASS_TEXT));
         LinearLayout.LayoutParams half3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f);
         half3.rightMargin = dp(8);
         row2.addView(optsCol, half3);
 
-        LinearLayout encCol = makeLabeledField("Video Encoder (optional)", encoderInput = makeInput("auto (e.g. c2.exynos.h264.encoder)", InputType.TYPE_CLASS_TEXT));
+        LinearLayout encCol = makeLabeledField("Video Encoder (optional)", encoderInput = makeInput("auto (tap Encoders)", InputType.TYPE_CLASS_TEXT));
         LinearLayout.LayoutParams half4 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         row2.addView(encCol, half4);
         tuneCard.addView(row2);
 
         LinearLayout codecPresetRow = new LinearLayout(this);
         codecPresetRow.setOrientation(LinearLayout.HORIZONTAL);
-        codecPresetRow.setPadding(0, dp(8), 0, 0);
-        codecPresetRow.addView(makePresetChip("Safe (i-frame=2)", () -> codecOptsInput.setText("i-frame-interval=2")));
-        codecPresetRow.addView(makePresetChip("Baseline L4", () -> codecOptsInput.setText("profile=1,level=2048,i-frame-interval=2")));
-        codecPresetRow.addView(makePresetChip("No B-frames", () -> codecOptsInput.setText("max-bframes=0,i-frame-interval=2")));
-        codecPresetRow.addView(makePresetChip("Clear", () -> codecOptsInput.setText("")));
+        codecPresetRow.setPadding(0, dp(6), 0, 0);
+        codecPresetRow.addView(makePresetChip("Blank (Fastest)", () -> codecOptsInput.setText("")));
+        codecPresetRow.addView(makePresetChip("i-frame=2", () -> codecOptsInput.setText("i-frame-interval=2")));
+        codecPresetRow.addView(makePresetChip("No B-frames", () -> codecOptsInput.setText("max-bframes=0")));
         tuneCard.addView(codecPresetRow);
 
         LinearLayout checkRow = new LinearLayout(this);
@@ -213,17 +248,18 @@ public final class MainActivity extends Activity {
         lockLandscapeCheck.setPadding(0, 0, dp(16), 0);
         checkRow.addView(lockLandscapeCheck);
 
-        screenOffMirrorCheck = new CheckBox(this);
-        screenOffMirrorCheck.setText("Turn S10 Screen Off (Mode A)");
-        screenOffMirrorCheck.setTextColor(Color.WHITE);
-        checkRow.addView(screenOffMirrorCheck);
+        screenOffCheck = new CheckBox(this);
+        screenOffCheck.setText("Turn S10 OLED Off (Mode A/C)");
+        screenOffCheck.setTextColor(Color.WHITE);
+        checkRow.addView(screenOffCheck);
 
         tuneCard.addView(checkRow);
         root.addView(tuneCard);
 
+        // Action buttons
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setPadding(0, dp(6), 0, dp(10));
+        actions.setPadding(0, dp(4), 0, dp(10));
 
         Button connectBtn = new Button(this);
         connectBtn.setText("CONNECT");
@@ -249,13 +285,14 @@ public final class MainActivity extends Activity {
 
         root.addView(actions);
 
+        // Status log
         statusLogView = new TextView(this);
         statusLogView.setTextColor(0xFFA7B8CE);
         statusLogView.setTypeface(Typeface.MONOSPACE);
         statusLogView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         statusLogView.setBackground(makeRoundedDrawable(0xFF0A0D12, dp(6)));
         statusLogView.setPadding(dp(10), dp(8), dp(10), dp(8));
-        statusLogView.setText("Ready. Tip: Turn OFF Bluetooth on Pixi 3 to avoid 2.4 GHz radio contention.");
+        statusLogView.setText("Ready. Tip: Turn OFF Bluetooth on Pixi 3. Tap ⋮ → Apps inside stream to launch any S10 app.");
         root.addView(statusLogView);
 
         scroll.addView(root);
@@ -264,9 +301,10 @@ public final class MainActivity extends Activity {
 
     private void loadPrefsAndAutoGateway() {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        int prefsVersion = prefs.getInt("prefsVersion", 1);
+
         String savedHost = prefs.getString("host", "");
         String detectedGw = GatewayUtil.detectWifiGateway(this);
-
         if (detectedGw != null && !detectedGw.isEmpty()) {
             hostInput.setText(detectedGw);
             statusLogView.setText("Auto-detected Wi-Fi gateway: " + detectedGw + ":5555");
@@ -277,26 +315,49 @@ public final class MainActivity extends Activity {
         }
 
         portInput.setText(String.valueOf(prefs.getInt("port", 5555)));
-        int mode = prefs.getInt("mode", StreamConfig.MODE_VIRTUAL_DISPLAY);
+
+        int mode = prefs.getInt("mode", StreamConfig.MODE_OVERLAY_DISPLAY);
+        if (prefsVersion < 2 && mode == StreamConfig.MODE_VIRTUAL_DISPLAY) {
+            mode = StreamConfig.MODE_OVERLAY_DISPLAY; // Upgrade default to Mode C for Android 16 app launch fix
+        }
         if (mode == StreamConfig.MODE_CROPPED_MIRROR) {
             modeCroppedRadio.setChecked(true);
-        } else {
+        } else if (mode == StreamConfig.MODE_VIRTUAL_DISPLAY) {
             modeVirtualRadio.setChecked(true);
+        } else {
+            modeOverlayRadio.setChecked(true);
         }
+
         virtualSpecInput.setText(prefs.getString("virtualSpec", "1280x800/200"));
         cropSpecInput.setText(prefs.getString("cropSpec", "1440:2304:0:0"));
+        maxSizeInput.setText(String.valueOf(prefs.getInt("maxSize", 1024)));
         bitrateInput.setText(prefs.getString("bitrateMbps", "3"));
-        fpsInput.setText(String.valueOf(prefs.getInt("maxFps", 40)));
 
-        String savedCodecOpts = prefs.getString("codecOpts", "i-frame-interval=2");
-        if ("profile=1,i-frame-interval=2".equals(savedCodecOpts)) {
-            savedCodecOpts = "i-frame-interval=2";
-            prefs.edit().putString("codecOpts", savedCodecOpts).apply();
+        int savedFps = prefs.getInt("maxFps", 30);
+        if (prefsVersion < 2 && savedFps == 40) {
+            savedFps = 30;
+        }
+        fpsInput.setText(String.valueOf(savedFps));
+
+        String savedCodecOpts = prefs.getString("codecOpts", "");
+        if (prefsVersion < 2 && ("profile=1,i-frame-interval=2".equals(savedCodecOpts)
+                || "i-frame-interval=2".equals(savedCodecOpts))) {
+            savedCodecOpts = "";
         }
         codecOptsInput.setText(savedCodecOpts);
+
         encoderInput.setText(prefs.getString("encoder", ""));
         lockLandscapeCheck.setChecked(prefs.getBoolean("lockLandscape", true));
-        screenOffMirrorCheck.setChecked(prefs.getBoolean("screenOffMirror", true));
+        screenOffCheck.setChecked(prefs.getBoolean("screenOffMirror", true));
+
+        if (prefsVersion < 2) {
+            prefs.edit()
+                    .putInt("prefsVersion", 2)
+                    .putInt("mode", mode)
+                    .putInt("maxFps", savedFps)
+                    .putString("codecOpts", savedCodecOpts)
+                    .apply();
+        }
     }
 
     private void refreshGateway(boolean notifyUser) {
@@ -317,11 +378,17 @@ public final class MainActivity extends Activity {
         if (cfg.host.isEmpty()) cfg.host = "192.168.43.1";
 
         cfg.port = parseIntOrDefault(portInput.getText().toString().trim(), 5555);
-        cfg.mode = modeCroppedRadio.isChecked()
-                ? StreamConfig.MODE_CROPPED_MIRROR
-                : StreamConfig.MODE_VIRTUAL_DISPLAY;
+        if (modeCroppedRadio.isChecked()) {
+            cfg.mode = StreamConfig.MODE_CROPPED_MIRROR;
+        } else if (modeVirtualRadio.isChecked()) {
+            cfg.mode = StreamConfig.MODE_VIRTUAL_DISPLAY;
+        } else {
+            cfg.mode = StreamConfig.MODE_OVERLAY_DISPLAY;
+        }
+
         cfg.virtualDisplaySpec = virtualSpecInput.getText().toString().trim();
         cfg.cropSpec = cropSpecInput.getText().toString().trim();
+        cfg.maxSize = Math.max(480, Math.min(1920, parseIntOrDefault(maxSizeInput.getText().toString().trim(), 1024)));
 
         String mbpsText = bitrateInput.getText().toString().trim();
         float mbps = 3f;
@@ -333,24 +400,26 @@ public final class MainActivity extends Activity {
         if (mbps > 20f) mbps = 20f;
         cfg.bitRate = Math.round(mbps * 1_000_000f);
 
-        cfg.maxFps = Math.max(10, Math.min(60, parseIntOrDefault(fpsInput.getText().toString().trim(), 40)));
+        cfg.maxFps = Math.max(10, Math.min(60, parseIntOrDefault(fpsInput.getText().toString().trim(), 30)));
         cfg.videoCodecOptions = codecOptsInput.getText().toString().trim();
         cfg.videoEncoder = encoderInput.getText().toString().trim();
         cfg.lockLandscape = lockLandscapeCheck.isChecked();
-        cfg.turnScreenOffInMirrorMode = screenOffMirrorCheck.isChecked();
+        cfg.turnScreenOff = screenOffCheck.isChecked();
 
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                .putInt("prefsVersion", 2)
                 .putString("host", cfg.host)
                 .putInt("port", cfg.port)
                 .putInt("mode", cfg.mode)
                 .putString("virtualSpec", cfg.virtualDisplaySpec)
                 .putString("cropSpec", cfg.cropSpec)
+                .putInt("maxSize", cfg.maxSize)
                 .putString("bitrateMbps", mbpsText)
                 .putInt("maxFps", cfg.maxFps)
                 .putString("codecOpts", cfg.videoCodecOptions)
                 .putString("encoder", cfg.videoEncoder)
                 .putBoolean("lockLandscape", cfg.lockLandscape)
-                .putBoolean("screenOffMirror", cfg.turnScreenOffInMirrorMode)
+                .putBoolean("screenOffMirror", cfg.turnScreenOff)
                 .apply();
 
         return cfg;
@@ -457,10 +526,10 @@ public final class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(makeRoundedDrawable(0xFF1A202B, dp(10)));
-        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(12);
+        lp.bottomMargin = dp(10);
         card.setLayoutParams(lp);
         return card;
     }
@@ -471,7 +540,7 @@ public final class MainActivity extends Activity {
         tv.setTextColor(0xFF64B5F6);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setPadding(0, 0, 0, dp(6));
+        tv.setPadding(0, 0, 0, dp(5));
         return tv;
     }
 
@@ -482,7 +551,7 @@ public final class MainActivity extends Activity {
         tv.setText(label);
         tv.setTextColor(0xFF9EB0C7);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        tv.setPadding(0, 0, 0, dp(4));
+        tv.setPadding(0, 0, 0, dp(3));
         col.addView(tv);
         col.addView(input);
         return col;
@@ -495,9 +564,9 @@ public final class MainActivity extends Activity {
         et.setTextColor(Color.WHITE);
         et.setInputType(inputType);
         et.setSingleLine(true);
-        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         et.setBackground(makeRoundedDrawable(0xFF0E131A, dp(6)));
-        et.setPadding(dp(10), dp(8), dp(10), dp(8));
+        et.setPadding(dp(8), dp(7), dp(8), dp(7));
         return et;
     }
 
@@ -508,7 +577,7 @@ public final class MainActivity extends Activity {
         btn.setAllCaps(false);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         btn.setBackground(makeRoundedDrawable(0xFF2B3547, dp(8)));
-        btn.setPadding(dp(12), dp(8), dp(12), dp(8));
+        btn.setPadding(dp(10), dp(8), dp(10), dp(8));
         return btn;
     }
 
@@ -518,11 +587,11 @@ public final class MainActivity extends Activity {
         chip.setTextColor(0xFFDCE7F7);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         chip.setBackground(makeRoundedDrawable(0xFF283447, dp(14)));
-        chip.setPadding(dp(10), dp(5), dp(10), dp(5));
+        chip.setPadding(dp(9), dp(4), dp(9), dp(4));
         chip.setOnClickListener(v -> onClick.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = dp(8);
+        lp.rightMargin = dp(6);
         chip.setLayoutParams(lp);
         return chip;
     }

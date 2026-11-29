@@ -131,8 +131,9 @@ public final class AdbConnection implements Closeable {
                         break;
                     case AdbProtocol.CMD_WRTE:
                         if (stream != null) {
-                            stream.onWrite(msg.payload);
-                            sendRaw(AdbProtocol.buildOkay(localId, msg.arg0));
+                            if (stream.onWrite(msg.payload, msg.arg0)) {
+                                sendRaw(AdbProtocol.buildOkay(localId, msg.arg0));
+                            }
                         } else {
                             sendRaw(AdbProtocol.buildClose(localId, msg.arg0));
                         }
@@ -171,6 +172,13 @@ public final class AdbConnection implements Closeable {
 
     public boolean isClosed() {
         return closed;
+    }
+
+    void sendOkayQuietly(int localId, int remoteId) {
+        try {
+            sendRaw(AdbProtocol.buildOkay(localId, remoteId));
+        } catch (IOException ignored) {
+        }
     }
 
     void sendRaw(byte[] packet) throws IOException {

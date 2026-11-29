@@ -6,7 +6,8 @@ import java.io.InputStream;
 import java.util.concurrent.LinkedBlockingQueue;
 
 /**
- * Bidirectional ADB multiplexed stream with flow-controlled writes and low-copy reads.
+ * Bidirectional ADB multiplexed stream with flow-controlled writes and optional
+ * receive-window backpressure (deferred OKAY) to prevent video frame bufferbloat.
  */
 public final class AdbStream implements Closeable {
 
@@ -20,6 +21,11 @@ public final class AdbStream implements Closeable {
     private boolean opened = false;
     private boolean closed = false;
     private boolean readyToWrite = false;
+
+    private final Object rxLock = new Object();
+    private volatile int maxBufferedChunks = 0; // 0 = unlimited
+    private boolean pendingOkay = false;
+    private int pendingOkayRemoteId = 0;
 
     private final LinkedBlockingQueue<byte[]> readQueue = new LinkedBlockingQueue<>();
     private final StreamInputStream inputStream = new StreamInputStream();
@@ -35,6 +41,29 @@ public final class AdbStream implements Closeable {
 
     public InputStream getInputStream() {
         return inputStream;
+    }
+
+    /**
+     * Limits how many incoming WRTE chunks can queue before deferring ADB OKAY.
+     * For video streaming, setting this to 2 prevents multi-second bufferbloat when
+     * the decoder momentarily falls behind the host encoder.
+     */
+    public void setMaxBufferedChunks(int maxChunks) {
+        int okayRemoteId = 0;
+        synchronized (rxLock) {
+            this.maxBufferedChunks = Math.max(0, maxChunks);
+            if (pendingOkay && !closed && (maxBufferedChunks == 0 || readQueue.size() < maxBufferedChunks)) {
+                pendingOkay = false;
+                okayRemoteId = pendingOkayRemoteId;
+            }
+        }
+        if (okayRemoteId != 0) {
+            connection.sendOkayQuietly(localId, okayRemoteId);
+        }
+    }
+
+    public int getQueuedChunkCount() {
+        return readQueue.size();
     }
 
     void waitForOpen(long timeoutMs) throws IOException {
@@ -69,9 +98,22 @@ public final class AdbStream implements Closeable {
         }
     }
 
-    void onWrite(byte[] payload) {
-        if (payload != null && payload.length > 0 && !closed) {
-            readQueue.offer(payload);
+    /**
+     * Enqueues incoming WRTE payload. Returns true if the caller should send CMD_OKAY
+     * immediately, or false if CMD_OKAY is deferred for backpressure until a chunk is read.
+     */
+    boolean onWrite(byte[] payload, int peerRemoteId) {
+        synchronized (rxLock) {
+            if (closed) return false;
+            if (payload != null && payload.length > 0) {
+                readQueue.offer(payload);
+            }
+            if (maxBufferedChunks > 0 && readQueue.size() >= maxBufferedChunks) {
+                pendingOkay = true;
+                pendingOkayRemoteId = peerRemoteId;
+                return false;
+            }
+            return true;
         }
     }
 
@@ -81,6 +123,9 @@ public final class AdbStream implements Closeable {
             closed = true;
             readyToWrite = false;
             stateLock.notifyAll();
+        }
+        synchronized (rxLock) {
+            pendingOkay = false;
         }
         readQueue.offer(EOF_MARKER);
     }
@@ -133,6 +178,9 @@ public final class AdbStream implements Closeable {
             targetRemoteId = remoteId;
             stateLock.notifyAll();
         }
+        synchronized (rxLock) {
+            pendingOkay = false;
+        }
         readQueue.offer(EOF_MARKER);
         connection.removeStream(localId);
         if (shouldSendClose) {
@@ -140,6 +188,19 @@ public final class AdbStream implements Closeable {
                 connection.sendRaw(AdbProtocol.buildClose(localId, targetRemoteId));
             } catch (IOException ignored) {
             }
+        }
+    }
+
+    private void maybeReleaseDeferredOkay() {
+        int okayRemoteId = 0;
+        synchronized (rxLock) {
+            if (pendingOkay && !closed && (maxBufferedChunks == 0 || readQueue.size() < maxBufferedChunks)) {
+                pendingOkay = false;
+                okayRemoteId = pendingOkayRemoteId;
+            }
+        }
+        if (okayRemoteId != 0) {
+            connection.sendOkayQuietly(localId, okayRemoteId);
         }
     }
 
@@ -168,6 +229,7 @@ public final class AdbStream implements Closeable {
                     }
                     current = next;
                     pos = 0;
+                    maybeReleaseDeferredOkay();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IOException("Interrupted reading ADB stream", e);

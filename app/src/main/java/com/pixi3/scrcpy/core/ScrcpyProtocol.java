@@ -9,6 +9,21 @@ import java.nio.ByteOrder;
 
 /**
  * Exact wire-protocol parser and serializer for scrcpy-server v5.0.1.
+ *
+ * Video stream (send_device_meta=false, send_dummy_byte=false, send_stream_meta=true, send_frame_meta=true):
+ *   1. Once at stream start: 4-byte big-endian codecId (0x68323634 = "h264", 0 = disabled, 1 = error).
+ *   2. Repeating 12-byte big-endian packet headers:
+ *      - If bit 63 (PACKET_FLAG_SESSION) is set:
+ *          int flags (high 32 bits, bit 31 = 1, bit 0 = isClientResize)
+ *          int width
+ *          int height
+ *          (NO payload bytes follow.)
+ *      - Else:
+ *          long ptsAndFlags:
+ *            bit 62 (PACKET_FLAG_CONFIG)    -> MediaCodec BUFFER_FLAG_CODEC_CONFIG (SPS/PPS)
+ *            bit 61 (PACKET_FLAG_KEY_FRAME) -> MediaCodec BUFFER_FLAG_KEY_FRAME
+ *            bits 0..60                     -> presentation timestamp in microseconds
+ *          int packetSize                   -> exact number of H.264 bytes following
  */
 public final class ScrcpyProtocol {
 
@@ -25,6 +40,7 @@ public final class ScrcpyProtocol {
     public static final int TYPE_COLLAPSE_PANELS = 7;
     public static final int TYPE_SET_DISPLAY_POWER = 10;
     public static final int TYPE_ROTATE_DEVICE = 11;
+    public static final int TYPE_START_APP = 16;
     public static final int TYPE_RESET_VIDEO = 17;
 
     private ScrcpyProtocol() {}
@@ -74,6 +90,9 @@ public final class ScrcpyProtocol {
         }
     }
 
+    /**
+     * Serializes a 32-byte big-endian TYPE_INJECT_TOUCH_EVENT packet.
+     */
     public static byte[] buildInjectTouchEvent(
             int action,
             long pointerId,
@@ -100,6 +119,9 @@ public final class ScrcpyProtocol {
         return pkt;
     }
 
+    /**
+     * Serializes a 14-byte big-endian TYPE_INJECT_KEYCODE packet.
+     */
     public static byte[] buildInjectKeycode(int action, int keycode, int repeat, int metaState) {
         byte[] pkt = new byte[14];
         ByteBuffer bb = ByteBuffer.wrap(pkt).order(ByteOrder.BIG_ENDIAN);
@@ -111,12 +133,31 @@ public final class ScrcpyProtocol {
         return pkt;
     }
 
+    /**
+     * Serializes a 2-byte TYPE_SET_DISPLAY_POWER packet.
+     */
     public static byte[] buildSetDisplayPower(boolean on) {
         return new byte[]{(byte) TYPE_SET_DISPLAY_POWER, (byte) (on ? 1 : 0)};
     }
 
+    /**
+     * Serializes a 1-byte parameterless control command (e.g., TYPE_ROTATE_DEVICE).
+     */
     public static byte[] buildSimpleCommand(int type) {
         return new byte[]{(byte) type};
+    }
+
+    /**
+     * Serializes a TYPE_START_APP packet: 1B type (16) + 1B UTF-8 length + UTF-8 app/package name.
+     */
+    public static byte[] buildStartApp(String name) {
+        byte[] nameBytes = name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int len = Math.min(255, nameBytes.length);
+        byte[] pkt = new byte[2 + len];
+        pkt[0] = (byte) TYPE_START_APP;
+        pkt[1] = (byte) (len & 0xFF);
+        System.arraycopy(nameBytes, 0, pkt, 2, len);
+        return pkt;
     }
 
     public static short floatToU16FixedPoint(float value) {

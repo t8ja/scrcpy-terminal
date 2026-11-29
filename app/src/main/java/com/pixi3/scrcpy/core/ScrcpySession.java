@@ -15,25 +15,43 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Manages the full lifecycle of a scrcpy v5.0.1 session over pure-Java ADB TCP/IP.
  */
 public final class ScrcpySession {
 
+    public static final class AppEntry {
+        public final String label;
+        public final String packageName;
+        public final boolean isSystem;
+
+        public AppEntry(String label, String packageName, boolean isSystem) {
+            this.label = label;
+            this.packageName = packageName;
+            this.isSystem = isSystem;
+        }
+    }
+
     public interface Callback {
         void onLog(String message);
         void onConnected(ControlSender controlSender);
         void onVideoSizeChanged(int width, int height);
-        void onStatsUpdated(int fps, int droppedFps);
+        void onStatsUpdated(int fps, int droppedFps, int kbps, int adbQueueDepth);
         void onDisconnected(String reason);
     }
 
     private static final String ASSET_SERVER_JAR = "scrcpy-server.jar";
     private static final int SOCKET_CONNECT_ATTEMPTS = 60;
     private static final int SOCKET_RETRY_DELAY_MS = 150;
+    private static final Pattern DISPLAY_LINE_PATTERN =
+            Pattern.compile("--display-id=(\\d+)\\s+\\((\\d+x\\d+)\\)");
 
     private final Context appContext;
     private final StreamConfig config;
@@ -47,6 +65,7 @@ public final class ScrcpySession {
     private volatile AdbStream controlStream;
     private volatile VideoDecoder decoder;
     private volatile ControlSender controlSender;
+    private volatile boolean createdOverlayDisplay = false;
 
     private Thread sessionThread;
 
@@ -72,10 +91,95 @@ public final class ScrcpySession {
         if (controlSender != null) {
             controlSender.stop();
         }
-        closeQuietly(videoStream);
-        closeQuietly(controlStream);
-        closeQuietly(serverShellStream);
-        closeQuietly(adb);
+        final boolean shouldDeleteOverlay = createdOverlayDisplay;
+        createdOverlayDisplay = false;
+        final AdbConnection activeAdb = adb;
+        final AdbStream vs = videoStream;
+        final AdbStream cs = controlStream;
+        final AdbStream ss = serverShellStream;
+
+        Runnable teardown = () -> {
+            if (shouldDeleteOverlay && activeAdb != null && !activeAdb.isClosed()) {
+                try {
+                    activeAdb.execShell("settings delete global overlay_display_devices");
+                } catch (Exception ignored) {
+                }
+            }
+            closeQuietly(vs);
+            closeQuietly(cs);
+            closeQuietly(ss);
+            closeQuietly(activeAdb);
+        };
+
+        if (Thread.currentThread() == sessionThread) {
+            teardown.run();
+        } else {
+            new Thread(teardown, "scrcpy-teardown").start();
+        }
+    }
+
+    public List<AppEntry> queryInstalledApps() throws IOException {
+        AdbConnection activeAdb = adb;
+        if (activeAdb == null || activeAdb.isClosed()) {
+            throw new IOException("ADB not connected");
+        }
+        String output = activeAdb.execShell(
+                "CLASSPATH=" + StreamConfig.REMOTE_SERVER_PATH
+                        + " app_process / com.genymobile.scrcpy.Server " + StreamConfig.SCRCPY_VERSION
+                        + " list_apps=true"
+        );
+        return parseAppList(output);
+    }
+
+    public static List<AppEntry> parseAppList(String output) {
+        List<AppEntry> apps = new ArrayList<>();
+        if (output == null) return apps;
+        String[] lines = output.split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].replace("\r", "");
+            boolean isSystem;
+            if (line.startsWith(" * ")) {
+                isSystem = true;
+            } else if (line.startsWith(" - ")) {
+                isSystem = false;
+            } else {
+                continue;
+            }
+            String rest = line.substring(3).trim();
+            if (!rest.contains("  ") && i + 1 < lines.length) {
+                String next = lines[i + 1].replace("\r", "").trim();
+                if (next.contains(".") && !next.contains(" ")) {
+                    apps.add(new AppEntry(rest, next, isSystem));
+                    i++;
+                    continue;
+                }
+            }
+            int lastSpace = rest.lastIndexOf(' ');
+            if (lastSpace > 0) {
+                String label = rest.substring(0, lastSpace).trim();
+                String pkg = rest.substring(lastSpace + 1).trim();
+                if (pkg.contains(".")) {
+                    apps.add(new AppEntry(label, pkg, isSystem));
+                }
+            }
+        }
+        return apps;
+    }
+
+    public static int parseOverlayDisplayId(String listDisplaysOutput, String expectedWxH) {
+        int fallbackNonZero = -1;
+        if (listDisplaysOutput == null) return -1;
+        Matcher m = DISPLAY_LINE_PATTERN.matcher(listDisplaysOutput);
+        while (m.find()) {
+            int id = Integer.parseInt(m.group(1));
+            String size = m.group(2);
+            if (id == 0) continue;
+            if (expectedWxH != null && expectedWxH.equals(size)) {
+                return id;
+            }
+            fallbackNonZero = id;
+        }
+        return fallbackNonZero;
     }
 
     private void runSession() {
@@ -94,15 +198,23 @@ public final class ScrcpySession {
             pushServerIfNeeded();
             if (stopped.get()) return;
 
+            int resolvedDisplayId = 0;
+            if (config.mode == StreamConfig.MODE_OVERLAY_DISPLAY) {
+                resolvedDisplayId = setupOverlayDisplay();
+                if (stopped.get()) return;
+            }
+
             int scid = new SecureRandom().nextInt() & 0x7FFFFFFF;
             String socketName = String.format(Locale.US, "localabstract:scrcpy_%08x", scid);
-            String serverCmd = config.buildServerCommand(scid);
+            String serverCmd = config.buildServerCommand(scid, resolvedDisplayId);
             log("Starting scrcpy-server " + StreamConfig.SCRCPY_VERSION + "...");
 
             serverShellStream = adb.openStream("shell:" + serverCmd);
             startServerLogReader(serverShellStream);
 
             videoStream = openWithRetry(socketName);
+            videoStream.setMaxBufferedChunks(2);
+
             controlStream = adb.openStream(socketName);
 
             if (stopped.get()) return;
@@ -110,7 +222,8 @@ public final class ScrcpySession {
             controlSender = new ControlSender(controlStream);
             controlSender.start();
 
-            if (config.mode == StreamConfig.MODE_CROPPED_MIRROR && config.turnScreenOffInMirrorMode) {
+            if (config.turnScreenOff && (config.mode == StreamConfig.MODE_CROPPED_MIRROR
+                    || config.mode == StreamConfig.MODE_OVERLAY_DISPLAY)) {
                 controlSender.sendDisplayPower(false);
             }
 
@@ -118,15 +231,15 @@ public final class ScrcpySession {
                 callback.onConnected(controlSender);
             }
 
-            decoder = new VideoDecoder(videoStream.getInputStream(), surface, new VideoDecoder.Listener() {
+            decoder = new VideoDecoder(videoStream, surface, new VideoDecoder.Listener() {
                 @Override
                 public void onVideoSizeChanged(int width, int height) {
                     if (callback != null) callback.onVideoSizeChanged(width, height);
                 }
 
                 @Override
-                public void onStatsUpdated(int fps, int droppedFps) {
-                    if (callback != null) callback.onStatsUpdated(fps, droppedFps);
+                public void onStatsUpdated(int fps, int droppedFps, int kbps, int adbQueueDepth) {
+                    if (callback != null) callback.onStatsUpdated(fps, droppedFps, kbps, adbQueueDepth);
                 }
 
                 @Override
@@ -152,6 +265,29 @@ public final class ScrcpySession {
                 callback.onDisconnected(disconnectReason);
             }
         }
+    }
+
+    private int setupOverlayDisplay() throws IOException, InterruptedException {
+        String spec = config.getDisplaySpecOrDefault();
+        String expectedWxH = spec.contains("/") ? spec.substring(0, spec.indexOf('/')) : spec;
+        log("Creating Android overlay secondary display (" + spec + ")...");
+        adb.execShell("settings put global overlay_display_devices \"" + spec + "\"");
+        createdOverlayDisplay = true;
+
+        String listCmd = "CLASSPATH=" + StreamConfig.REMOTE_SERVER_PATH
+                + " app_process / com.genymobile.scrcpy.Server " + StreamConfig.SCRCPY_VERSION
+                + " list_displays=true";
+
+        for (int attempt = 0; attempt < 10 && !stopped.get(); attempt++) {
+            Thread.sleep(350);
+            String out = adb.execShell(listCmd);
+            int id = parseOverlayDisplayId(out, expectedWxH);
+            if (id > 0) {
+                log("Overlay display ready: display_id=" + id + " (" + expectedWxH + ")");
+                return id;
+            }
+        }
+        throw new IOException("Overlay display (" + spec + ") did not appear in DisplayManager");
     }
 
     private void pushServerIfNeeded() throws IOException {

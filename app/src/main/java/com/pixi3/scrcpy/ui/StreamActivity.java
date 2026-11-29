@@ -1,12 +1,15 @@
 package com.pixi3.scrcpy.ui;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -16,16 +19,25 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.pixi3.scrcpy.core.ControlSender;
 import com.pixi3.scrcpy.core.ScrcpySession;
 import com.pixi3.scrcpy.core.StreamConfig;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
- * Full-screen immersive SurfaceView streaming activity tuned for zero-queue latency on API 21.
+ * Full-screen immersive SurfaceView streaming activity with zero-queue rendering,
+ * live FPS/bitrate/queue HUD, and built-in S10 App Launcher (TYPE_START_APP).
  */
 public final class StreamActivity extends Activity implements SurfaceHolder.Callback {
 
@@ -44,9 +56,10 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
     private volatile ControlSender controlSender;
     private volatile int videoWidth;
     private volatile int videoHeight;
+    private volatile List<ScrcpySession.AppEntry> cachedApps;
 
     private final StringBuilder logBuffer = new StringBuilder();
-    private boolean hudVisible = false;
+    private boolean hudVisible = true;
     private boolean toolbarVisible = false;
 
     @Override
@@ -78,6 +91,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
         rootContainer.addView(surfaceView, svLp);
 
+        // Live connection log overlay (auto-hides once video starts)
         logOverlay = new TextView(this);
         logOverlay.setTextColor(0xFFD6E4F5);
         logOverlay.setTypeface(Typeface.MONOSPACE);
@@ -89,18 +103,20 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         rootContainer.addView(logOverlay, logLp);
 
+        // Live FPS / Drop / Bitrate / ADB Queue HUD (toggleable via ⋮ → HUD)
         statsHud = new TextView(this);
         statsHud.setTextColor(0xFF76FF03);
         statsHud.setTypeface(Typeface.MONOSPACE);
         statsHud.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        statsHud.setBackgroundColor(0x88000000);
-        statsHud.setPadding(dp(8), dp(4), dp(8), dp(4));
+        statsHud.setBackgroundColor(0x66000000);
+        statsHud.setPadding(dp(8), dp(3), dp(8), dp(3));
         statsHud.setVisibility(View.GONE);
         FrameLayout.LayoutParams hudLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
         hudLp.setMargins(dp(8), dp(8), 0, 0);
         rootContainer.addView(statsHud, hudLp);
 
+        // Compact collapsible control bar (top-right)
         LinearLayout topRight = new LinearLayout(this);
         topRight.setOrientation(LinearLayout.HORIZONTAL);
         topRight.setGravity(Gravity.CENTER_VERTICAL);
@@ -111,6 +127,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         toolbar.setBackground(makePill(0xCC161B22, dp(18)));
         toolbar.setPadding(dp(6), dp(4), dp(6), dp(4));
 
+        toolbar.addView(makeNavBtn("Apps", this::openAppLauncherDialog));
         toolbar.addView(makeNavBtn("Back", () -> sendKey(KeyEvent.KEYCODE_BACK)));
         toolbar.addView(makeNavBtn("Home", () -> sendKey(KeyEvent.KEYCODE_HOME)));
         toolbar.addView(makeNavBtn("Recents", () -> sendKey(KeyEvent.KEYCODE_APP_SWITCH)));
@@ -149,6 +166,104 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         rootContainer.addView(topRight, trLp);
 
         setContentView(rootContainer);
+    }
+
+    private void openAppLauncherDialog() {
+        ScrcpySession activeSession = session;
+        ControlSender sender = controlSender;
+        if (activeSession == null || sender == null) {
+            Toast.makeText(this, "Not connected yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        toolbarVisible = false;
+        toolbar.setVisibility(View.GONE);
+
+        List<ScrcpySession.AppEntry> apps = cachedApps;
+        if (apps != null && !apps.isEmpty()) {
+            showAppPickerDialog(apps, sender);
+            return;
+        }
+
+        Toast.makeText(this, "Loading S10 apps...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                List<ScrcpySession.AppEntry> loaded = activeSession.queryInstalledApps();
+                cachedApps = loaded;
+                runOnUiThread(() -> {
+                    if (!isFinishing()) {
+                        if (loaded.isEmpty()) {
+                            Toast.makeText(this, "No launchable apps returned", Toast.LENGTH_SHORT).show();
+                        } else {
+                            showAppPickerDialog(loaded, sender);
+                        }
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "App list error: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }, "list-apps").start();
+    }
+
+    private void showAppPickerDialog(List<ScrcpySession.AppEntry> allApps, ControlSender sender) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        EditText filter = new EditText(this);
+        filter.setHint("Search apps...");
+        filter.setSingleLine(true);
+        container.addView(filter);
+
+        ListView listView = new ListView(this);
+        LinearLayout.LayoutParams lvLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(360));
+        container.addView(listView, lvLp);
+
+        List<ScrcpySession.AppEntry> filtered = new ArrayList<>(allApps);
+        List<String> labels = new ArrayList<>();
+        for (ScrcpySession.AppEntry a : filtered) {
+            labels.add(a.label + "  (" + a.packageName + ")");
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels);
+        listView.setAdapter(adapter);
+
+        filter.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String q = s.toString().toLowerCase(Locale.US).trim();
+                filtered.clear();
+                labels.clear();
+                for (ScrcpySession.AppEntry a : allApps) {
+                    if (q.isEmpty()
+                            || a.label.toLowerCase(Locale.US).contains(q)
+                            || a.packageName.toLowerCase(Locale.US).contains(q)) {
+                        filtered.add(a);
+                        labels.add(a.label + "  (" + a.packageName + ")");
+                    }
+                }
+                adapter.notifyDataSetChanged();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Launch App on S10 Display")
+                .setView(container)
+                .setNegativeButton("Close", null)
+                .create();
+
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < filtered.size()) {
+                ScrcpySession.AppEntry picked = filtered.get(position);
+                sender.sendStartApp(picked.packageName);
+                dialog.dismiss();
+                applyImmersiveMode();
+            }
+        });
+
+        dialog.setOnDismissListener(d -> applyImmersiveMode());
+        dialog.show();
     }
 
     @Override
@@ -192,14 +307,21 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
                 runOnUiThread(() -> {
                     updateSurfaceLayout();
                     logOverlay.setVisibility(View.GONE);
+                    if (hudVisible) {
+                        statsHud.setVisibility(View.VISIBLE);
+                    }
                 });
             }
 
             @Override
-            public void onStatsUpdated(int fps, int droppedFps) {
+            public void onStatsUpdated(int fps, int droppedFps, int kbps, int adbQueueDepth) {
                 runOnUiThread(() -> {
                     if (hudVisible) {
-                        statsHud.setText(videoWidth + "x" + videoHeight + " | " + fps + " fps (drop " + droppedFps + ")");
+                        statsHud.setText(String.format(
+                                Locale.US,
+                                "%dx%d | %d fps (drop %d) | %d kbps | q=%d",
+                                videoWidth, videoHeight, fps, droppedFps, kbps, adbQueueDepth
+                        ));
                     }
                 });
             }
@@ -378,7 +500,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         btn.setText(label);
         btn.setTextColor(Color.WHITE);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        btn.setPadding(dp(10), dp(6), dp(10), dp(6));
+        btn.setPadding(dp(9), dp(6), dp(9), dp(6));
         btn.setOnClickListener(v -> action.run());
         return btn;
     }
