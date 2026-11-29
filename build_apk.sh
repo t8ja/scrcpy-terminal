@@ -6,8 +6,8 @@ SDK="${ANDROID_HOME:-/opt/android-sdk}"
 BUILD_TOOLS="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 
-VERSION_CODE=1
-VERSION_NAME="1.0-pixi3"
+VERSION_CODE=2
+VERSION_NAME="1.1-pixi3"
 
 OUT_DIR="$PROJECT_DIR/build/sdk-build"
 OBJ_DIR="$OUT_DIR/obj"

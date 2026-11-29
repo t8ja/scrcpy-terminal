@@ -26,8 +26,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.pixi3.scrcpy.adb.AdbConnection;
 import com.pixi3.scrcpy.adb.AdbKeyPair;
 import com.pixi3.scrcpy.core.StreamConfig;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Lightweight, zero-AndroidX launcher & tuning UI for the Alcatel Pixi 3 (10) LTE.
@@ -118,16 +125,15 @@ public final class MainActivity extends Activity {
         modeCard.addView(makeSectionLabel("DISPLAY MODE"));
 
         RadioGroup modeGroup = new RadioGroup(this);
-        modeGroup.setOrientation(RadioGroup.HORIZONTAL);
+        modeGroup.setOrientation(RadioGroup.VERTICAL);
 
         modeVirtualRadio = new RadioButton(this);
-        modeVirtualRadio.setText("Mode B: Virtual Display (1280×800)");
+        modeVirtualRadio.setText("Mode B: Virtual Display (1280×800, cutout-free)");
         modeVirtualRadio.setTextColor(Color.WHITE);
-        modeVirtualRadio.setPadding(0, 0, dp(16), 0);
         modeGroup.addView(modeVirtualRadio);
 
         modeCroppedRadio = new RadioButton(this);
-        modeCroppedRadio.setText("Mode A: Cropped Mirror (1440:2304)");
+        modeCroppedRadio.setText("Mode A: Cropped Main Screen (1440:2304)");
         modeCroppedRadio.setTextColor(Color.WHITE);
         modeGroup.addView(modeCroppedRadio);
 
@@ -178,7 +184,7 @@ public final class MainActivity extends Activity {
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setPadding(0, dp(8), 0, 0);
 
-        LinearLayout optsCol = makeLabeledField("Codec Options (kill B-frames)", codecOptsInput = makeInput("profile=1,i-frame-interval=2", InputType.TYPE_CLASS_TEXT));
+        LinearLayout optsCol = makeLabeledField("Codec Options", codecOptsInput = makeInput("i-frame-interval=2", InputType.TYPE_CLASS_TEXT));
         LinearLayout.LayoutParams half3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f);
         half3.rightMargin = dp(8);
         row2.addView(optsCol, half3);
@@ -187,6 +193,15 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams half4 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         row2.addView(encCol, half4);
         tuneCard.addView(row2);
+
+        LinearLayout codecPresetRow = new LinearLayout(this);
+        codecPresetRow.setOrientation(LinearLayout.HORIZONTAL);
+        codecPresetRow.setPadding(0, dp(8), 0, 0);
+        codecPresetRow.addView(makePresetChip("Safe (i-frame=2)", () -> codecOptsInput.setText("i-frame-interval=2")));
+        codecPresetRow.addView(makePresetChip("Baseline L4", () -> codecOptsInput.setText("profile=1,level=2048,i-frame-interval=2")));
+        codecPresetRow.addView(makePresetChip("No B-frames", () -> codecOptsInput.setText("max-bframes=0,i-frame-interval=2")));
+        codecPresetRow.addView(makePresetChip("Clear", () -> codecOptsInput.setText("")));
+        tuneCard.addView(codecPresetRow);
 
         LinearLayout checkRow = new LinearLayout(this);
         checkRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -218,10 +233,16 @@ public final class MainActivity extends Activity {
         connectBtn.setBackground(makeRoundedDrawable(0xFF1E88E5, dp(8)));
         connectBtn.setOnClickListener(v -> launchStream());
         LinearLayout.LayoutParams connLp = new LinearLayout.LayoutParams(0, dp(48), 2f);
-        connLp.rightMargin = dp(10);
+        connLp.rightMargin = dp(8);
         actions.addView(connectBtn, connLp);
 
-        Button keyBtn = makeSecondaryButton("ADB Public Key");
+        Button encBtn = makeSecondaryButton("Encoders");
+        encBtn.setOnClickListener(v -> queryHostEncoders());
+        LinearLayout.LayoutParams encBtnLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        encBtnLp.rightMargin = dp(8);
+        actions.addView(encBtn, encBtnLp);
+
+        Button keyBtn = makeSecondaryButton("ADB Key");
         keyBtn.setOnClickListener(v -> showAdbKeyDialog());
         LinearLayout.LayoutParams keyLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
         actions.addView(keyBtn, keyLp);
@@ -266,7 +287,13 @@ public final class MainActivity extends Activity {
         cropSpecInput.setText(prefs.getString("cropSpec", "1440:2304:0:0"));
         bitrateInput.setText(prefs.getString("bitrateMbps", "3"));
         fpsInput.setText(String.valueOf(prefs.getInt("maxFps", 40)));
-        codecOptsInput.setText(prefs.getString("codecOpts", "profile=1,i-frame-interval=2"));
+
+        String savedCodecOpts = prefs.getString("codecOpts", "i-frame-interval=2");
+        if ("profile=1,i-frame-interval=2".equals(savedCodecOpts)) {
+            savedCodecOpts = "i-frame-interval=2";
+            prefs.edit().putString("codecOpts", savedCodecOpts).apply();
+        }
+        codecOptsInput.setText(savedCodecOpts);
         encoderInput.setText(prefs.getString("encoder", ""));
         lockLandscapeCheck.setChecked(prefs.getBoolean("lockLandscape", true));
         screenOffMirrorCheck.setChecked(prefs.getBoolean("screenOffMirror", true));
@@ -368,6 +395,62 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> Toast.makeText(this, "Key error: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    private void queryHostEncoders() {
+        StreamConfig cfg = readAndSaveConfig();
+        statusLogView.setText("Querying H.264 encoders on " + cfg.host + ":" + cfg.port + "...");
+        new Thread(() -> {
+            try {
+                AdbKeyPair pair = AdbKeyPair.loadOrGenerate(getFilesDir());
+                try (AdbConnection adb = AdbConnection.connect(cfg.host, cfg.port, pair, null)) {
+                    byte[] jarBytes;
+                    try (InputStream in = getAssets().open("scrcpy-server.jar");
+                         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                        byte[] buf = new byte[16384];
+                        int r;
+                        while ((r = in.read(buf)) >= 0) out.write(buf, 0, r);
+                        jarBytes = out.toByteArray();
+                    }
+                    String remoteSize = adb.execShell("stat -c %s " + StreamConfig.REMOTE_SERVER_PATH + " 2>/dev/null").trim();
+                    if (!String.valueOf(jarBytes.length).equals(remoteSize)) {
+                        adb.pushFile(new ByteArrayInputStream(jarBytes), StreamConfig.REMOTE_SERVER_PATH);
+                    }
+                    String output = adb.execShell(
+                            "CLASSPATH=" + StreamConfig.REMOTE_SERVER_PATH
+                                    + " app_process / com.genymobile.scrcpy.Server " + StreamConfig.SCRCPY_VERSION
+                                    + " list_encoders=true"
+                    );
+                    List<String> h264Encoders = new ArrayList<>();
+                    for (String line : output.split("\n")) {
+                        if (line.contains("video-codec=h264") && line.contains("video-encoder=")) {
+                            int idx = line.indexOf("video-encoder=");
+                            String name = line.substring(idx + "video-encoder=".length()).trim();
+                            int space = name.indexOf(' ');
+                            if (space > 0) name = name.substring(0, space);
+                            if (!name.isEmpty()) h264Encoders.add(name);
+                        }
+                    }
+                    runOnUiThread(() -> {
+                        statusLogView.setText(output.trim());
+                        if (!h264Encoders.isEmpty()) {
+                            String[] items = h264Encoders.toArray(new String[0]);
+                            new AlertDialog.Builder(this)
+                                    .setTitle("Select S10 H.264 Encoder")
+                                    .setItems(items, (d, which) -> {
+                                        encoderInput.setText(items[which]);
+                                        Toast.makeText(this, "Selected: " + items[which], Toast.LENGTH_SHORT).show();
+                                    })
+                                    .setNeutralButton("Use Auto", (d, w) -> encoderInput.setText(""))
+                                    .setNegativeButton("Close", null)
+                                    .show();
+                        }
+                    });
+                }
+            } catch (Exception e) {
+                runOnUiThread(() -> statusLogView.setText("Encoder query failed: " + e.getMessage()));
+            }
+        }, "query-encoders").start();
     }
 
     private LinearLayout makeCard() {

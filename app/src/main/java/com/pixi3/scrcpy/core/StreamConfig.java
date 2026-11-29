@@ -22,7 +22,7 @@ public final class StreamConfig implements Serializable {
     public int maxSize = 1280;
     public int bitRate = 3_000_000;
     public int maxFps = 40;
-    public String videoCodecOptions = "profile=1,i-frame-interval=2";
+    public String videoCodecOptions = "i-frame-interval=2";
     public String videoEncoder = "";
     public boolean turnScreenOffInMirrorMode = true;
     public boolean lockLandscape = true;

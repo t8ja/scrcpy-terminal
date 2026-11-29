@@ -140,7 +140,7 @@ public class ProtocolAndAdbTest {
         assertTrue(cmdB.contains("new_display=1280x800/200"));
         assertTrue(cmdB.contains("display_ime_policy=local"));
         assertTrue(cmdB.contains("power_on=false"));
-        assertTrue(cmdB.contains("video_codec_options=profile=1,i-frame-interval=2"));
+        assertTrue(cmdB.contains("video_codec_options=i-frame-interval=2"));
 
         cfg.mode = StreamConfig.MODE_CROPPED_MIRROR;
         String cmdA = cfg.buildServerCommand(0x000000ff);
