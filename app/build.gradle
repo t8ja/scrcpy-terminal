@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.pixi3.scrcpy'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.pixi3.scrcpy"
+        minSdk 21
+        targetSdk 28
+        versionCode 1
+        versionName "1.0-pixi3"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Sign release builds with debug key so APK is immediately installable via adb / sideload
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    androidResources {
+        noCompress += 'jar'
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
