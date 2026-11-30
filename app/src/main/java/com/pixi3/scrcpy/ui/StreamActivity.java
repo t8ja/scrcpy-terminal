@@ -173,7 +173,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
                 ScrcpySession activeSession = session;
                 if (activeSession != null) {
                     boolean nowOn = activeSession.toggleDisplayPower();
-                    Toast.makeText(this, nowOn ? "S10 OLED: ON" : "S10 OLED: OFF", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, nowOn ? "Host OLED: ON" : "Host OLED: OFF", Toast.LENGTH_SHORT).show();
                 }
             }));
         }
@@ -244,7 +244,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
             return;
         }
 
-        Toast.makeText(this, "Loading S10 apps...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Loading host apps...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 List<ScrcpySession.AppEntry> loaded = activeSession.queryInstalledApps();
@@ -308,7 +308,7 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
         });
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Launch App on S10 Display")
+                .setTitle("Launch App on Host Display")
                 .setView(container)
                 .setNegativeButton("Close", null)
                 .create();

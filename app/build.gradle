@@ -10,8 +10,8 @@ android {
         applicationId "com.pixi3.scrcpy"
         minSdk 21
         targetSdk 28
-        versionCode 7
-        versionName "2.4-pixi3"
+        versionCode 8
+        versionName "2.5"
     }
 
     buildTypes {

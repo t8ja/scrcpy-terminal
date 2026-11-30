@@ -6,8 +6,8 @@ SDK="${ANDROID_HOME:-/opt/android-sdk}"
 BUILD_TOOLS="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 
-VERSION_CODE=7
-VERSION_NAME="2.4-pixi3"
+VERSION_CODE=8
+VERSION_NAME="2.5"
 
 OUT_DIR="$PROJECT_DIR/build/sdk-build"
 OBJ_DIR="$OUT_DIR/obj"
@@ -19,7 +19,7 @@ RELEASES_DIR="$PROJECT_DIR/releases"
 rm -rf "$OUT_DIR"
 mkdir -p "$OBJ_DIR" "$GEN_DIR" "$DEX_DIR" "$APK_DIR" "$RELEASES_DIR"
 
-echo "==> [1/5] Linking AndroidManifest & assets with aapt2 (v$VERSION_NAME / vc$VERSION_CODE)..."
+echo "==> [1/5] Linking AndroidManifest & assets with aapt2 (v$VERSION_NAME / internal code $VERSION_CODE)..."
 sed 's/<manifest /<manifest package="com.pixi3.scrcpy" /' \
   "$PROJECT_DIR/app/src/main/AndroidManifest.xml" > "$OUT_DIR/AndroidManifest.xml"
 
@@ -62,13 +62,13 @@ if [ ! -f "$HOME/.android/debug.keystore" ]; then
     -keystore "$HOME/.android/debug.keystore" \
     -storepass android -alias androiddebugkey -keypass android \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=Pixi3Scrcpy,O=Android,C=US" >/dev/null 2>&1
+    -dname "CN=ScrcpyTerminal,O=Android,C=US" >/dev/null 2>&1
 fi
 KEYSTORE="$HOME/.android/debug.keystore"
 
 echo "==> [5/5] Signing APK (v1 JAR + v2 APK Signature Scheme for Android 5.0+ compatibility)..."
-VERSIONED_APK="$RELEASES_DIR/pixi3-scrcpy-v${VERSION_NAME}-vc${VERSION_CODE}.apk"
-LATEST_APK="$APK_DIR/pixi3-scrcpy-release.apk"
+VERSIONED_APK="$RELEASES_DIR/scrcpy-terminal-v${VERSION_NAME}.apk"
+LATEST_APK="$APK_DIR/scrcpy-terminal-release.apk"
 
 "$BUILD_TOOLS/apksigner" sign \
   --ks "$KEYSTORE" \

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Pixi3Scrcpy"
+rootProject.name = "ScrcpyTerminal"
 include ":app"

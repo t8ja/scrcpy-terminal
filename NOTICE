@@ -1,0 +1,17 @@
+scrcpy-terminal
+Copyright 2026 t8ja & Neon
+
+This product bundles unmodified third-party software:
+
+1. scrcpy-server v5.0.1 (`app/src/main/assets/scrcpy-server.jar`)
+   Upstream project: https://github.com/Genymobile/scrcpy
+   Copyright (C) 2018 Genymobile
+   Copyright (C) 2018-2026 Romain Vimont
+   Licensed under the Apache License, Version 2.0.
+   https://github.com/Genymobile/scrcpy/blob/master/LICENSE
+
+Protocol & specification references used in clean-room Java implementations:
+- Android Debug Bridge (ADB) TCP/IP & RSA Auth / SYNC v1 protocol
+  (Android Open Source Project, Apache License 2.0)
+- ITU-T H.264 / ISO/IEC 14496-10 AVC Sequence Parameter Set (SPS) VUI
+  bitstream syntax (used in H264SpsPatcher.java)

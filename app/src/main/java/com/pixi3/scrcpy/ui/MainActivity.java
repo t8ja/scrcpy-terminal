@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -95,14 +96,14 @@ public final class MainActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Pixi 3 Scrcpy Client v2.4");
+        title.setText("Scrcpy Terminal v2.5");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Multi-Stage Fix S10 Rescue • In-Stream OLED Toggle • scrcpy v" + StreamConfig.SCRCPY_VERSION);
+        subtitle.setText("Zero-Bloat Legacy Android (5.0+) Display Terminal • scrcpy v" + StreamConfig.SCRCPY_VERSION);
         subtitle.setTextColor(0xFF8FA3BF);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setPadding(0, dp(2), 0, dp(12));
@@ -110,7 +111,7 @@ public final class MainActivity extends Activity {
 
         // Connection Card
         LinearLayout connCard = makeCard();
-        connCard.addView(makeSectionLabel("S10 HOTSPOT ADB CONNECTION"));
+        connCard.addView(makeSectionLabel("HOST ADB TCP/IP CONNECTION (HOTSPOT / LAN)"));
 
         LinearLayout hostRow = new LinearLayout(this);
         hostRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -141,17 +142,17 @@ public final class MainActivity extends Activity {
         modeGroup.setOrientation(RadioGroup.VERTICAL);
 
         modeOverlayRadio = new RadioButton(this);
-        modeOverlayRadio.setText("Mode C: Overlay Display (1280×800 — Recommended for Android 16 app launches)");
+        modeOverlayRadio.setText("Mode C: Overlay Display (Recommended — native app launches on Android 16)");
         modeOverlayRadio.setTextColor(Color.WHITE);
         modeGroup.addView(modeOverlayRadio);
 
         modeVirtualRadio = new RadioButton(this);
-        modeVirtualRadio.setText("Mode B: Virtual Display (new_display — use ⋮ → Apps or Recents on Android 16)");
+        modeVirtualRadio.setText("Mode B: Virtual Display (new_display — Android 10–15, or ⋮ → Apps on Android 16)");
         modeVirtualRadio.setTextColor(Color.WHITE);
         modeGroup.addView(modeVirtualRadio);
 
         modeCroppedRadio = new RadioButton(this);
-        modeCroppedRadio.setText("Mode A: Cropped Main Screen (1440:2304 mirror)");
+        modeCroppedRadio.setText("Mode A: Main Screen Mirror (full screen or optional crop)");
         modeCroppedRadio.setTextColor(Color.WHITE);
         modeGroup.addView(modeCroppedRadio);
 
@@ -166,7 +167,7 @@ public final class MainActivity extends Activity {
         col1.rightMargin = dp(8);
         specRow.addView(vdCol, col1);
 
-        LinearLayout cropCol = makeLabeledField("Mode A Crop", cropSpecInput = makeInput("1440:2304:0:0", InputType.TYPE_CLASS_TEXT));
+        LinearLayout cropCol = makeLabeledField("Mode A Crop (optional)", cropSpecInput = makeInput("blank = full screen", InputType.TYPE_CLASS_TEXT));
         LinearLayout.LayoutParams col2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f);
         col2.rightMargin = dp(8);
         specRow.addView(cropCol, col2);
@@ -177,13 +178,18 @@ public final class MainActivity extends Activity {
 
         modeCard.addView(specRow);
 
-        // Quick DPI & Mode A resolution presets
+        // Quick Auto-Fit, DPI & Mode A presets
         LinearLayout dpiRow = new LinearLayout(this);
         dpiRow.setOrientation(LinearLayout.HORIZONTAL);
         dpiRow.setPadding(0, dp(8), 0, 0);
-        dpiRow.addView(makePresetChip("160 DPI", () -> virtualSpecInput.setText("1280x800/160")));
-        dpiRow.addView(makePresetChip("200 DPI", () -> virtualSpecInput.setText("1280x800/200")));
-        dpiRow.addView(makePresetChip("213 DPI", () -> virtualSpecInput.setText("1280x800/213")));
+        dpiRow.addView(makePresetChip("Auto-Fit", () -> {
+            String spec = detectClientDisplaySpec();
+            virtualSpecInput.setText(spec);
+            Toast.makeText(this, "Matched client display: " + spec, Toast.LENGTH_SHORT).show();
+        }));
+        dpiRow.addView(makePresetChip("160 DPI", () -> virtualSpecInput.setText(replaceDpi(virtualSpecInput.getText().toString(), 160))));
+        dpiRow.addView(makePresetChip("200 DPI", () -> virtualSpecInput.setText(replaceDpi(virtualSpecInput.getText().toString(), 200))));
+        dpiRow.addView(makePresetChip("No Crop", () -> cropSpecInput.setText("")));
         dpiRow.addView(makePresetChip("A:960", () -> maxSizeInput.setText("960")));
         dpiRow.addView(makePresetChip("A:1024", () -> maxSizeInput.setText("1024")));
         dpiRow.addView(makePresetChip("A:1280", () -> maxSizeInput.setText("1280")));
@@ -193,7 +199,7 @@ public final class MainActivity extends Activity {
 
         // Stream Tuning Card
         LinearLayout tuneCard = makeCard();
-        tuneCard.addView(makeSectionLabel("H.264 LOW-LATENCY TUNING (MT8127 / 2.4 GHz)"));
+        tuneCard.addView(makeSectionLabel("H.264 LOW-LATENCY TUNING (LEGACY DECODER / WI-FI)"));
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
@@ -259,7 +265,7 @@ public final class MainActivity extends Activity {
         checkRow.addView(showHudCheck);
 
         screenOffCheck = new CheckBox(this);
-        screenOffCheck.setText("S10 OLED Off (Mode A)");
+        screenOffCheck.setText("Host OLED Off (Mode A)");
         screenOffCheck.setTextColor(Color.WHITE);
         checkRow.addView(screenOffCheck);
 
@@ -305,9 +311,9 @@ public final class MainActivity extends Activity {
         encBtnLp.rightMargin = dp(8);
         actions.addView(encBtn, encBtnLp);
 
-        Button fixBtn = makeSecondaryButton("Fix S10");
+        Button fixBtn = makeSecondaryButton("Fix Host");
         fixBtn.setBackground(makeRoundedDrawable(0xFF4E342E, dp(8)));
-        fixBtn.setOnClickListener(v -> restoreS10Screen());
+        fixBtn.setOnClickListener(v -> restoreHostScreen());
         LinearLayout.LayoutParams fixBtnLp = new LinearLayout.LayoutParams(0, dp(48), 0.9f);
         fixBtnLp.rightMargin = dp(8);
         actions.addView(fixBtn, fixBtnLp);
@@ -326,7 +332,7 @@ public final class MainActivity extends Activity {
         statusLogView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         statusLogView.setBackground(makeRoundedDrawable(0xFF0A0D12, dp(6)));
         statusLogView.setPadding(dp(10), dp(8), dp(10), dp(8));
-        statusLogView.setText("Ready. Tap Fix S10 if the S10 screen is ever stuck dim or locked at low brightness (no reboot needed).");
+        statusLogView.setText("Ready. Tap Auto-Fit to match this device's screen, or Fix Host if the host screen is ever stuck dim.");
         root.addView(statusLogView);
 
         scroll.addView(root);
@@ -362,8 +368,9 @@ public final class MainActivity extends Activity {
             modeOverlayRadio.setChecked(true);
         }
 
-        virtualSpecInput.setText(prefs.getString("virtualSpec", "1280x800/200"));
-        cropSpecInput.setText(prefs.getString("cropSpec", "1440:2304:0:0"));
+        String defaultSpec = detectClientDisplaySpec();
+        virtualSpecInput.setText(prefs.getString("virtualSpec", defaultSpec));
+        cropSpecInput.setText(prefs.getString("cropSpec", ""));
         maxSizeInput.setText(String.valueOf(prefs.getInt("maxSize", 1024)));
         bitrateInput.setText(prefs.getString("bitrateMbps", "3"));
 
@@ -499,8 +506,8 @@ public final class MainActivity extends Activity {
                 AdbKeyPair pair = AdbKeyPair.loadOrGenerate(getFilesDir());
                 String pubKey = pair.getPublicKeyString();
                 runOnUiThread(() -> new AlertDialog.Builder(this)
-                        .setTitle("Pixi 3 ADB Public Key")
-                        .setMessage("Append this single line to /data/misc/adb/adb_keys on your rooted S10 to skip RSA auth prompts:\n\n" + pubKey)
+                        .setTitle("Terminal ADB Public Key")
+                        .setMessage("Append this single line to /data/misc/adb/adb_keys on a rooted host (or tap Allow on first connect) to skip RSA auth prompts:\n\n" + pubKey)
                         .setPositiveButton("Copy Key", (d, w) -> {
                             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null) {
@@ -555,7 +562,7 @@ public final class MainActivity extends Activity {
                         if (!h264Encoders.isEmpty()) {
                             String[] items = h264Encoders.toArray(new String[0]);
                             new AlertDialog.Builder(this)
-                                    .setTitle("Select S10 H.264 Encoder")
+                                    .setTitle("Select Host H.264 Encoder")
                                     .setItems(items, (d, which) -> {
                                         encoderInput.setText(items[which]);
                                         Toast.makeText(this, "Selected: " + items[which], Toast.LENGTH_SHORT).show();
@@ -572,7 +579,7 @@ public final class MainActivity extends Activity {
         }, "query-encoders").start();
     }
 
-    private void restoreS10Screen() {
+    private void restoreHostScreen() {
         final StreamConfig cfg = readAndSaveConfig();
         String[] options = new String[]{
                 "1. Quick Display & Backlight Reset (keeps apps open)",
@@ -580,18 +587,18 @@ public final class MainActivity extends Activity {
                 "3. Soft Restart Display Stack (Root, ~10s, closes apps)"
         };
         new AlertDialog.Builder(this)
-                .setTitle("Fix S10 Display / Brightness")
-                .setItems(options, (dialog, which) -> runS10RescueAction(cfg, which))
+                .setTitle("Fix Host Display / Brightness")
+                .setItems(options, (dialog, which) -> runHostRescueAction(cfg, which))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void runS10RescueAction(StreamConfig cfg, int stage) {
+    private void runHostRescueAction(StreamConfig cfg, int stage) {
         String label = (stage == 0)
                 ? "Running HWC OFF->ON + AOD-free sleep/wake + backlight reset on "
                 : (stage == 1)
-                ? "Restarting S10 SystemUI (lockscreen/AOD) on "
-                : "Soft-restarting S10 display stack (SurfaceFlinger + HWC) on ";
+                ? "Restarting host SystemUI (lockscreen/AOD) on "
+                : "Soft-restarting host display stack (SurfaceFlinger + HWC) on ";
         statusLogView.setText(label + cfg.host + ":" + cfg.port + "...");
         new Thread(() -> {
             try {
@@ -609,13 +616,45 @@ public final class MainActivity extends Activity {
                     Toast.makeText(this, result.split("\n")[0], Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
-                String err = "Fix S10 failed: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                String err = "Fix Host failed: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
                 runOnUiThread(() -> {
                     statusLogView.setText(err);
                     Toast.makeText(this, err, Toast.LENGTH_LONG).show();
                 });
             }
-        }, "restore-s10-screen").start();
+        }, "restore-host-screen").start();
+    }
+
+    /**
+     * Auto-detects this client device's native landscape resolution (rounded to 8px for H.264
+     * macroblock alignment) and a comfortable DPI for Mode B/C virtual/overlay displays.
+     */
+    private String detectClientDisplaySpec() {
+        try {
+            DisplayMetrics dm = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            int longEdge = Math.max(dm.widthPixels, dm.heightPixels);
+            int shortEdge = Math.min(dm.widthPixels, dm.heightPixels);
+            // Cap at 1920x1200 so legacy H.264 decoders stay within AVC Level 4.0/4.1 limits
+            if (longEdge > 1920) {
+                float scale = 1920f / longEdge;
+                longEdge = 1920;
+                shortEdge = Math.round(shortEdge * scale);
+            }
+            longEdge = Math.max(640, (longEdge / 8) * 8);
+            shortEdge = Math.max(360, (shortEdge / 8) * 8);
+            int dpi = Math.max(160, Math.min(240, dm.densityDpi > 0 ? dm.densityDpi : 200));
+            return longEdge + "x" + shortEdge + "/" + dpi;
+        } catch (Exception ignored) {
+            return "1280x800/200";
+        }
+    }
+
+    private static String replaceDpi(String currentSpec, int dpi) {
+        String trimmed = currentSpec != null ? currentSpec.trim() : "";
+        int slash = trimmed.indexOf('/');
+        String base = slash > 0 ? trimmed.substring(0, slash) : (trimmed.isEmpty() ? "1280x800" : trimmed);
+        return base + "/" + dpi;
     }
 
     private LinearLayout makeCard() {
