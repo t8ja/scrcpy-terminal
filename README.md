@@ -123,6 +123,8 @@ Outputs a v1+v2 signed, zipaligned APK to `releases/scrcpy-terminal-v<VERSION>.a
 ./gradlew assembleRelease
 ```
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for contribution and responsible disclosure guidelines.
+
 ---
 
 ## Versioning & Design Notes
@@ -132,10 +134,11 @@ Outputs a v1+v2 signed, zipaligned APK to `releases/scrcpy-terminal-v<VERSION>.a
 
 ---
 
-## Credits, References & License
+## Credits & License
 
-- **Co-authored by [t8ja](https://github.com/t8ja) & Neon** — see [`AUTHORS.md`](AUTHORS.md).
-- **Powered by [`Genymobile/scrcpy`](https://github.com/Genymobile/scrcpy) (`scrcpy-server` v5.0.1)** by **Romain Vimont** & Genymobile, bundled unmodified under the Apache License 2.0 (see [`NOTICE`](NOTICE)).
+Co-authored by **t8ja** & **Neon** — see [AUTHORS.md](AUTHORS.md).
+
+- **Powered by [`Genymobile/scrcpy`](https://github.com/Genymobile/scrcpy) (`scrcpy-server` v5.0.1)** by **Romain Vimont** (`rom1v`) & Genymobile, bundled unmodified under the Apache License 2.0 (see [NOTICE](NOTICE)).
 - **Protocol & Standards References:** Android Open Source Project (AOSP) ADB TCP/IP & `SYNC` wire protocol, Android `MediaCodec` / `SurfaceView` APIs, and ITU-T H.264 / AVC SPS VUI specification.
 
-Licensed under the **[Apache License 2.0](LICENSE)**. *Android is a trademark of Google LLC; Samsung Galaxy and Alcatel Pixi are trademarks of their respective owners.*
+[Apache License 2.0](LICENSE). *Android is a trademark of Google LLC; Samsung Galaxy and Alcatel Pixi are trademarks of their respective owners.*
