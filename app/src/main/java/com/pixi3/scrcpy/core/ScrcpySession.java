@@ -70,6 +70,7 @@ public final class ScrcpySession {
     private volatile boolean createdOverlayDisplay = false;
     private volatile boolean modifiedFreeformSetting = false;
     private volatile String prevFreeformSetting = null;
+    private volatile boolean sentDisplayPowerOff = false;
     private volatile int activeDisplayId = 0;
 
     private Thread sessionThread;
@@ -96,6 +97,8 @@ public final class ScrcpySession {
         if (controlSender != null) {
             controlSender.stop();
         }
+        final boolean shouldRestoreDisplayPower = sentDisplayPowerOff;
+        sentDisplayPowerOff = false;
         final boolean shouldDeleteOverlay = createdOverlayDisplay;
         createdOverlayDisplay = false;
         final boolean shouldRestoreFreeform = modifiedFreeformSetting;
@@ -107,6 +110,14 @@ public final class ScrcpySession {
         final AdbStream ss = serverShellStream;
 
         Runnable teardown = () -> {
+            // Explicitly restore S10 display power to NORMAL before closing control socket
+            if (shouldRestoreDisplayPower && cs != null && !cs.isClosed()) {
+                try {
+                    cs.write(ScrcpyProtocol.buildSetDisplayPower(true));
+                    Thread.sleep(150);
+                } catch (Exception ignored) {
+                }
+            }
             if (activeAdb != null && !activeAdb.isClosed()) {
                 if (shouldDeleteOverlay) {
                     try {
@@ -243,7 +254,7 @@ public final class ScrcpySession {
 
             // Kill any stale pixi3-scrcpy server process left over from rapid reconnects
             try {
-                adb.execShell("pkill -f pixi3-scrcpy-server 2>/dev/null || true");
+                adb.execShell("pkill -f pixi3-scrcpy-run 2>/dev/null; pkill -f pixi3-scrcpy-server 2>/dev/null || true");
             } catch (Exception ignored) {
             }
 
@@ -260,6 +271,10 @@ public final class ScrcpySession {
                 if (stopped.get()) return;
             }
             activeDisplayId = resolvedDisplayId;
+
+            // Run scrcpy-server from a disposable copy so cleanup=true can safely unlink it
+            // AND restore display power on unexpected disconnect, while keeping the cached JAR intact.
+            adb.execShell("cp " + StreamConfig.REMOTE_SERVER_PATH + " " + StreamConfig.REMOTE_RUN_SERVER_PATH);
 
             int scid = new SecureRandom().nextInt() & 0x7FFFFFFF;
             String socketName = String.format(Locale.US, "localabstract:scrcpy_%08x", scid);
@@ -280,6 +295,7 @@ public final class ScrcpySession {
             controlSender.start();
 
             if (config.turnScreenOff && config.mode == StreamConfig.MODE_CROPPED_MIRROR) {
+                sentDisplayPowerOff = true;
                 controlSender.sendDisplayPower(false);
             }
 
@@ -434,6 +450,65 @@ public final class ScrcpySession {
     private void log(String msg) {
         if (callback != null) {
             callback.onLog(msg);
+        }
+    }
+
+    /**
+     * Rescue helper: resets stuck HWC POWER_MODE_OFF (dim/unresponsive brightness), clears any leftover
+     * overlay display, and sends TYPE_SET_DISPLAY_POWER(true) via a short control-only scrcpy session.
+     */
+    public static String restoreHostDisplay(Context context, String host, int port) throws Exception {
+        AdbKeyPair pair = AdbKeyPair.loadOrGenerate(context.getApplicationContext().getFilesDir());
+        try (AdbConnection conn = AdbConnection.connect(host, port, pair, null)) {
+            conn.execShell("pkill -f pixi3-scrcpy-run 2>/dev/null; pkill -f pixi3-scrcpy-server 2>/dev/null; settings delete global overlay_display_devices 2>/dev/null || true");
+
+            // Ensure cached server JAR exists
+            byte[] jarBytes;
+            try (InputStream in = context.getApplicationContext().getAssets().open(ASSET_SERVER_JAR);
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[16384];
+                int r;
+                while ((r = in.read(buf)) >= 0) out.write(buf, 0, r);
+                jarBytes = out.toByteArray();
+            }
+            String remoteSize = conn.execShell("stat -c %s " + StreamConfig.REMOTE_SERVER_PATH + " 2>/dev/null").trim();
+            if (!String.valueOf(jarBytes.length).equals(remoteSize)) {
+                conn.pushFile(new ByteArrayInputStream(jarBytes), StreamConfig.REMOTE_SERVER_PATH);
+            }
+
+            int scid = new SecureRandom().nextInt() & 0x7FFFFFFF;
+            String socketName = String.format(Locale.US, "localabstract:scrcpy_%08x", scid);
+            String cmd = "CLASSPATH=" + StreamConfig.REMOTE_SERVER_PATH
+                    + " app_process / com.genymobile.scrcpy.Server " + StreamConfig.SCRCPY_VERSION
+                    + " scid=" + String.format(Locale.US, "%08x", scid)
+                    + " cleanup=false tunnel_forward=true video=false audio=false control=true"
+                    + " display_id=0 power_on=true send_device_meta=false send_dummy_byte=false";
+
+            boolean powerModeSent = false;
+            try (AdbStream shell = conn.openStream("shell:" + cmd)) {
+                AdbStream ctrl = null;
+                for (int i = 0; i < 30; i++) {
+                    try {
+                        ctrl = conn.openStream(socketName);
+                        break;
+                    } catch (IOException e) {
+                        Thread.sleep(100);
+                    }
+                }
+                if (ctrl != null) {
+                    try (AdbStream c = ctrl) {
+                        c.write(ScrcpyProtocol.buildSetDisplayPower(true));
+                        powerModeSent = true;
+                        Thread.sleep(200);
+                    }
+                }
+            }
+            // Cycle SLEEP -> WAKEUP so Android 16 DisplayPowerController re-syncs backlight brightness & clears AOD overlay
+            conn.execShell("input keyevent 223; sleep 0.35; input keyevent 224");
+            if (powerModeSent) {
+                return "S10 display power restored to NORMAL (HWC reset + sleep/wake resynced).";
+            }
+            return "S10 sleep/wake resynced (note: control socket did not connect).";
         }
     }
 

@@ -138,15 +138,19 @@ public class ProtocolAndAdbTest {
     @Test
     public void testStreamConfigCommandsAndParsers() {
         StreamConfig cfg = new StreamConfig();
-        // Default is Mode C (Overlay Display) with blank codec options and 30 fps
+        // Default is Mode C (Overlay Display) with blank codec options, 30 fps, and OLED Off unchecked
         assertEquals("", cfg.videoCodecOptions);
+        assertFalse(cfg.turnScreenOff);
         String cmdC = cfg.buildServerCommand(0x12345678, 3);
+        assertTrue(cmdC.contains("CLASSPATH=" + StreamConfig.REMOTE_RUN_SERVER_PATH));
+        assertTrue(cmdC.contains("cleanup=true"));
         assertTrue(cmdC.contains("display_id=3"));
         assertFalse(cmdC.contains("video_codec_options="));
 
         cfg.mode = StreamConfig.MODE_VIRTUAL_DISPLAY;
         String cmdB = cfg.buildServerCommand(0x12345678);
         assertTrue(cmdB.contains("com.genymobile.scrcpy.Server 5.0.1"));
+        assertTrue(cmdB.contains("cleanup=true"));
         assertTrue(cmdB.contains("scid=12345678"));
         assertTrue(cmdB.contains("new_display=1280x800/200"));
         assertTrue(cmdB.contains("display_ime_policy=local"));
@@ -154,6 +158,7 @@ public class ProtocolAndAdbTest {
 
         cfg.mode = StreamConfig.MODE_CROPPED_MIRROR;
         String cmdA = cfg.buildServerCommand(0x000000ff);
+        assertTrue(cmdA.contains("cleanup=true"));
         assertTrue(cmdA.contains("scid=000000ff"));
         assertTrue(cmdA.contains("crop=1440:2304:0:0"));
         assertTrue(cmdA.contains("max_size=1024"));

@@ -10,6 +10,7 @@ public final class StreamConfig implements Serializable {
 
     public static final String SCRCPY_VERSION = "5.0.1";
     public static final String REMOTE_SERVER_PATH = "/data/local/tmp/pixi3-scrcpy-server-" + SCRCPY_VERSION + ".jar";
+    public static final String REMOTE_RUN_SERVER_PATH = "/data/local/tmp/pixi3-scrcpy-run.jar";
 
     public static final int MODE_VIRTUAL_DISPLAY = 0; // Mode B: new_display=1280x800/200
     public static final int MODE_CROPPED_MIRROR = 1;  // Mode A: crop=1440:2304:0:0 + max_size
@@ -25,7 +26,7 @@ public final class StreamConfig implements Serializable {
     public int maxFps = 30;
     public String videoCodecOptions = ""; // Blank avoids frequent IDR spikes & Exynos profile/level quirks
     public String videoEncoder = "";
-    public boolean turnScreenOff = true;
+    public boolean turnScreenOff = false; // Default OFF: Exynos Android 16 AOD can glitch if woken while POWER_MODE_OFF
     public boolean lockLandscape = true;
     public boolean showHud = false;
     public boolean fullscreenApps = true;
@@ -43,11 +44,11 @@ public final class StreamConfig implements Serializable {
 
     public String buildServerCommand(int scid, int resolvedDisplayId) {
         StringBuilder cmd = new StringBuilder();
-        cmd.append("CLASSPATH=").append(REMOTE_SERVER_PATH)
+        cmd.append("CLASSPATH=").append(REMOTE_RUN_SERVER_PATH)
                 .append(" app_process / com.genymobile.scrcpy.Server ").append(SCRCPY_VERSION)
                 .append(" scid=").append(String.format(Locale.US, "%08x", scid))
                 .append(" log_level=info")
-                .append(" cleanup=false")
+                .append(" cleanup=true")
                 .append(" tunnel_forward=true")
                 .append(" video=true")
                 .append(" audio=false")

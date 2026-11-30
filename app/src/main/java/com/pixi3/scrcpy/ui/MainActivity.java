@@ -28,6 +28,7 @@ import android.widget.Toast;
 
 import com.pixi3.scrcpy.adb.AdbConnection;
 import com.pixi3.scrcpy.adb.AdbKeyPair;
+import com.pixi3.scrcpy.core.ScrcpySession;
 import com.pixi3.scrcpy.core.StreamConfig;
 
 import java.io.ByteArrayInputStream;
@@ -94,14 +95,14 @@ public final class MainActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Pixi 3 Scrcpy Client v2.2");
+        title.setText("Pixi 3 Scrcpy Client v2.3");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Zero-Reorder SPS Patch • Fullscreen Expansion • Persistent HUD Toggle");
+        subtitle.setText("Safe OLED Restore (cleanup=true) • Fix S10 Rescue • scrcpy v" + StreamConfig.SCRCPY_VERSION);
         subtitle.setTextColor(0xFF8FA3BF);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setPadding(0, dp(2), 0, dp(12));
@@ -294,19 +295,26 @@ public final class MainActivity extends Activity {
         connectBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         connectBtn.setBackground(makeRoundedDrawable(0xFF1E88E5, dp(8)));
         connectBtn.setOnClickListener(v -> launchStream());
-        LinearLayout.LayoutParams connLp = new LinearLayout.LayoutParams(0, dp(48), 2f);
+        LinearLayout.LayoutParams connLp = new LinearLayout.LayoutParams(0, dp(48), 1.8f);
         connLp.rightMargin = dp(8);
         actions.addView(connectBtn, connLp);
 
         Button encBtn = makeSecondaryButton("Encoders");
         encBtn.setOnClickListener(v -> queryHostEncoders());
-        LinearLayout.LayoutParams encBtnLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        LinearLayout.LayoutParams encBtnLp = new LinearLayout.LayoutParams(0, dp(48), 0.95f);
         encBtnLp.rightMargin = dp(8);
         actions.addView(encBtn, encBtnLp);
 
+        Button fixBtn = makeSecondaryButton("Fix S10");
+        fixBtn.setBackground(makeRoundedDrawable(0xFF4E342E, dp(8)));
+        fixBtn.setOnClickListener(v -> restoreS10Screen());
+        LinearLayout.LayoutParams fixBtnLp = new LinearLayout.LayoutParams(0, dp(48), 0.9f);
+        fixBtnLp.rightMargin = dp(8);
+        actions.addView(fixBtn, fixBtnLp);
+
         Button keyBtn = makeSecondaryButton("ADB Key");
         keyBtn.setOnClickListener(v -> showAdbKeyDialog());
-        LinearLayout.LayoutParams keyLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        LinearLayout.LayoutParams keyLp = new LinearLayout.LayoutParams(0, dp(48), 0.9f);
         actions.addView(keyBtn, keyLp);
 
         root.addView(actions);
@@ -318,7 +326,7 @@ public final class MainActivity extends Activity {
         statusLogView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         statusLogView.setBackground(makeRoundedDrawable(0xFF0A0D12, dp(6)));
         statusLogView.setPadding(dp(10), dp(8), dp(10), dp(8));
-        statusLogView.setText("Ready. Tip: Tap ⋮ → Full inside stream if any app opens in a small window, or ⋮ → HUD to toggle stats.");
+        statusLogView.setText("Ready. Tap Fix S10 if the S10 screen is ever stuck dim or locked at low brightness (no reboot needed).");
         root.addView(statusLogView);
 
         scroll.addView(root);
@@ -374,17 +382,22 @@ public final class MainActivity extends Activity {
 
         encoderInput.setText(prefs.getString("encoder", ""));
         lockLandscapeCheck.setChecked(prefs.getBoolean("lockLandscape", true));
-        screenOffCheck.setChecked(prefs.getBoolean("screenOffMirror", true));
+        boolean screenOffMirror = prefs.getBoolean("screenOffMirror", false);
+        if (prefsVersion < 3) {
+            screenOffMirror = false;
+        }
+        screenOffCheck.setChecked(screenOffMirror);
         showHudCheck.setChecked(prefs.getBoolean("showHud", false));
         fullscreenAppsCheck.setChecked(prefs.getBoolean("fullscreenApps", true));
         spsPatchCheck.setChecked(prefs.getBoolean("patchSpsZeroReorder", true));
 
-        if (prefsVersion < 2) {
+        if (prefsVersion < 3) {
             prefs.edit()
-                    .putInt("prefsVersion", 2)
+                    .putInt("prefsVersion", 3)
                     .putInt("mode", mode)
                     .putInt("maxFps", savedFps)
                     .putString("codecOpts", savedCodecOpts)
+                    .putBoolean("screenOffMirror", screenOffMirror)
                     .apply();
         }
     }
@@ -439,7 +452,7 @@ public final class MainActivity extends Activity {
         cfg.patchSpsZeroReorder = spsPatchCheck.isChecked();
 
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
-                .putInt("prefsVersion", 2)
+                .putInt("prefsVersion", 3)
                 .putString("host", cfg.host)
                 .putInt("port", cfg.port)
                 .putInt("mode", cfg.mode)
@@ -557,6 +570,26 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> statusLogView.setText("Encoder query failed: " + e.getMessage()));
             }
         }, "query-encoders").start();
+    }
+
+    private void restoreS10Screen() {
+        StreamConfig cfg = readAndSaveConfig();
+        statusLogView.setText("Restoring S10 display power on " + cfg.host + ":" + cfg.port + "...");
+        new Thread(() -> {
+            try {
+                String msg = ScrcpySession.restoreHostDisplay(this, cfg.host, cfg.port);
+                runOnUiThread(() -> {
+                    statusLogView.setText(msg);
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                String err = "Fix S10 failed: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                runOnUiThread(() -> {
+                    statusLogView.setText(err);
+                    Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+                });
+            }
+        }, "restore-s10-screen").start();
     }
 
     private LinearLayout makeCard() {
