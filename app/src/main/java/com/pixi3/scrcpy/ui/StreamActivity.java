@@ -168,6 +168,15 @@ public final class StreamActivity extends Activity implements SurfaceHolder.Call
             ControlSender cs = controlSender;
             if (cs != null) cs.sendRotateDevice();
         }));
+        if (config.mode == StreamConfig.MODE_CROPPED_MIRROR) {
+            toolbar.addView(makeNavBtn("OLED", () -> {
+                ScrcpySession activeSession = session;
+                if (activeSession != null) {
+                    boolean nowOn = activeSession.toggleDisplayPower();
+                    Toast.makeText(this, nowOn ? "S10 OLED: ON" : "S10 OLED: OFF", Toast.LENGTH_SHORT).show();
+                }
+            }));
+        }
         toolbar.addView(makeNavBtn("HUD", () -> {
             hudVisible = !hudVisible;
             statsHud.setVisibility(hudVisible ? View.VISIBLE : View.GONE);

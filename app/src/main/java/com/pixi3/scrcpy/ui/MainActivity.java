@@ -95,14 +95,14 @@ public final class MainActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Pixi 3 Scrcpy Client v2.3");
+        title.setText("Pixi 3 Scrcpy Client v2.4");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Safe OLED Restore (cleanup=true) • Fix S10 Rescue • scrcpy v" + StreamConfig.SCRCPY_VERSION);
+        subtitle.setText("Multi-Stage Fix S10 Rescue • In-Stream OLED Toggle • scrcpy v" + StreamConfig.SCRCPY_VERSION);
         subtitle.setTextColor(0xFF8FA3BF);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setPadding(0, dp(2), 0, dp(12));
@@ -573,14 +573,40 @@ public final class MainActivity extends Activity {
     }
 
     private void restoreS10Screen() {
-        StreamConfig cfg = readAndSaveConfig();
-        statusLogView.setText("Restoring S10 display power on " + cfg.host + ":" + cfg.port + "...");
+        final StreamConfig cfg = readAndSaveConfig();
+        String[] options = new String[]{
+                "1. Quick Display & Backlight Reset (keeps apps open)",
+                "2. Restart SystemUI / Lockscreen (Root, keeps apps open)",
+                "3. Soft Restart Display Stack (Root, ~10s, closes apps)"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Fix S10 Display / Brightness")
+                .setItems(options, (dialog, which) -> runS10RescueAction(cfg, which))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void runS10RescueAction(StreamConfig cfg, int stage) {
+        String label = (stage == 0)
+                ? "Running HWC OFF->ON + AOD-free sleep/wake + backlight reset on "
+                : (stage == 1)
+                ? "Restarting S10 SystemUI (lockscreen/AOD) on "
+                : "Soft-restarting S10 display stack (SurfaceFlinger + HWC) on ";
+        statusLogView.setText(label + cfg.host + ":" + cfg.port + "...");
         new Thread(() -> {
             try {
-                String msg = ScrcpySession.restoreHostDisplay(this, cfg.host, cfg.port);
+                String msg;
+                if (stage == 0) {
+                    msg = ScrcpySession.restoreHostDisplay(this, cfg.host, cfg.port);
+                } else if (stage == 1) {
+                    msg = ScrcpySession.restartHostSystemUi(this, cfg.host, cfg.port);
+                } else {
+                    msg = ScrcpySession.softRestartHostGraphics(this, cfg.host, cfg.port);
+                }
+                final String result = msg;
                 runOnUiThread(() -> {
-                    statusLogView.setText(msg);
-                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    statusLogView.setText(result);
+                    Toast.makeText(this, result.split("\n")[0], Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
                 String err = "Fix S10 failed: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());

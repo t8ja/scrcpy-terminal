@@ -150,6 +150,22 @@ public final class ScrcpySession {
     }
 
     /**
+     * Safely toggles S10 display power (POWER_MODE_OFF <-> POWER_MODE_NORMAL) via scrcpy control,
+     * keeping sentDisplayPowerOff synced so exit always restores the screen cleanly.
+     * Returns true if the screen was turned ON, false if turned OFF.
+     */
+    public boolean toggleDisplayPower() {
+        ControlSender sender = controlSender;
+        if (sender == null) {
+            return !sentDisplayPowerOff;
+        }
+        boolean turnOn = sentDisplayPowerOff;
+        sentDisplayPowerOff = !turnOn;
+        sender.sendDisplayPower(turnOn);
+        return turnOn;
+    }
+
+    /**
      * Queries installed launchable apps from the host over the active ADB connection
      * (used by the in-stream App Launcher toolbar button).
      */
@@ -454,8 +470,15 @@ public final class ScrcpySession {
     }
 
     /**
-     * Rescue helper: resets stuck HWC POWER_MODE_OFF (dim/unresponsive brightness), clears any leftover
-     * overlay display, and sends TYPE_SET_DISPLAY_POWER(true) via a short control-only scrcpy session.
+     * Rescue helper 1 (Safe, keeps apps open):
+     * 1) Kills stale scrcpy servers and clears leftover overlay displays.
+     * 2) Forces an explicit POWER_MODE_OFF (500ms) -> POWER_MODE_NORMAL (300ms) HWC transition
+     *    so SurfaceFlinger cannot skip NORMAL->NORMAL as a no-op.
+     * 3) Temporarily disables AOD (doze_always_on=0), runs a full 1.5s SLEEP->WAKEUP cycle
+     *    so DisplayPowerController reaches real STATE_OFF -> STATE_ON, and restores AOD.
+     * 4) Nudges brightness (both system setting + Android 16 cmd display set-brightness).
+     * 5) If Magisk root (su) is granted to shell: unblanks backlight sysfs, exits panel ALPM,
+     *    restarts android.hardware.light* HAL daemon, and prints panel/display diagnostics.
      */
     public static String restoreHostDisplay(Context context, String host, int port) throws Exception {
         AdbKeyPair pair = AdbKeyPair.loadOrGenerate(context.getApplicationContext().getFilesDir());
@@ -484,7 +507,7 @@ public final class ScrcpySession {
                     + " cleanup=false tunnel_forward=true video=false audio=false control=true"
                     + " display_id=0 power_on=true send_device_meta=false send_dummy_byte=false";
 
-            boolean powerModeSent = false;
+            boolean hwcCycled = false;
             try (AdbStream shell = conn.openStream("shell:" + cmd)) {
                 AdbStream ctrl = null;
                 for (int i = 0; i < 30; i++) {
@@ -497,18 +520,98 @@ public final class ScrcpySession {
                 }
                 if (ctrl != null) {
                     try (AdbStream c = ctrl) {
+                        // Force OFF -> ON so SurfaceFlinger does not treat NORMAL->NORMAL as a no-op
+                        c.write(ScrcpyProtocol.buildSetDisplayPower(false));
+                        Thread.sleep(500);
                         c.write(ScrcpyProtocol.buildSetDisplayPower(true));
-                        powerModeSent = true;
-                        Thread.sleep(200);
+                        hwcCycled = true;
+                        Thread.sleep(300);
                     }
                 }
             }
-            // Cycle SLEEP -> WAKEUP so Android 16 DisplayPowerController re-syncs backlight brightness & clears AOD overlay
-            conn.execShell("input keyevent 223; sleep 0.35; input keyevent 224");
-            if (powerModeSent) {
-                return "S10 display power restored to NORMAL (HWC reset + sleep/wake resynced).";
-            }
-            return "S10 sleep/wake resynced (note: control socket did not connect).";
+
+            String resetScript =
+                    "OLD_AOD=$(settings get secure doze_always_on 2>/dev/null); "
+                            + "settings put secure doze_always_on 0 2>/dev/null; "
+                            + "input keyevent 223; sleep 1.5; input keyevent 224; sleep 0.4; "
+                            + "if [ -n \"$OLD_AOD\" ] && [ \"$OLD_AOD\" != \"null\" ]; then "
+                            + "  settings put secure doze_always_on \"$OLD_AOD\" 2>/dev/null; "
+                            + "else "
+                            + "  settings delete secure doze_always_on 2>/dev/null; "
+                            + "fi; "
+                            + "OLD_BR=$(settings get system screen_brightness 2>/dev/null); "
+                            + "if [ -z \"$OLD_BR\" ] || [ \"$OLD_BR\" = \"null\" ]; then OLD_BR=128; fi; "
+                            + "NUDGE=$((OLD_BR > 120 ? OLD_BR - 20 : OLD_BR + 20)); "
+                            + "settings put system screen_brightness \"$NUDGE\" 2>/dev/null; "
+                            + "cmd display set-brightness 0.35 2>/dev/null; "
+                            + "sleep 0.15; "
+                            + "settings put system screen_brightness \"$OLD_BR\" 2>/dev/null; "
+                            + "cmd display set-brightness 0.60 2>/dev/null; "
+                            + "if timeout 3 su -c id >/dev/null 2>&1; then "
+                            + "  ROOT=yes; "
+                            + "  SYSFS=$(su -c '"
+                            + "    for p in /sys/class/backlight/*; do "
+                            + "      [ -e \"$p/bl_power\" ] && echo 0 > \"$p/bl_power\" 2>/dev/null; "
+                            + "      if [ -e \"$p/max_brightness\" ] && [ -e \"$p/brightness\" ]; then "
+                            + "        MAX=$(cat \"$p/max_brightness\" 2>/dev/null); "
+                            + "        [ -n \"$MAX\" ] && echo $((MAX / 2)) > \"$p/brightness\" 2>/dev/null; "
+                            + "      fi; "
+                            + "    done; "
+                            + "    for a in /sys/class/lcd/panel/alpm /sys/class/lcd/panel/hlpm; do "
+                            + "      [ -w \"$a\" ] && echo 0 > \"$a\" 2>/dev/null; "
+                            + "    done; "
+                            + "    pkill -f \"hardware\\.light\" 2>/dev/null || true; "
+                            + "    BL=$(cat /sys/class/backlight/*/brightness 2>/dev/null | head -n 1); "
+                            + "    BLMAX=$(cat /sys/class/backlight/*/max_brightness 2>/dev/null | head -n 1); "
+                            + "    BLPWR=$(cat /sys/class/backlight/*/bl_power 2>/dev/null | head -n 1); "
+                            + "    ALPM=$(cat /sys/class/lcd/panel/alpm 2>/dev/null | head -n 1); "
+                            + "    echo \"bl=$BL/$BLMAX pwr=$BLPWR alpm=$ALPM\""
+                            + "  '); "
+                            + "  sleep 0.3; "
+                            + "  settings put system screen_brightness \"$NUDGE\" 2>/dev/null; "
+                            + "  sleep 0.1; "
+                            + "  settings put system screen_brightness \"$OLD_BR\" 2>/dev/null; "
+                            + "else "
+                            + "  ROOT=no; "
+                            + "  SYSFS=\"bl=$(cat /sys/class/backlight/*/brightness 2>/dev/null | head -n 1)\"; "
+                            + "fi; "
+                            + "DSTAT=$(dumpsys display 2>/dev/null | grep -E \"mActualState=|mScreenBrightness=|mPendingScreenBrightness=\" | head -n 3 | tr '\\n' ' '); "
+                            + "echo \"root=$ROOT $SYSFS | $DSTAT\"";
+
+            String diag = conn.execShell(resetScript).trim();
+            return (hwcCycled ? "HWC OFF->ON + AOD-free sleep/wake done.\n" : "AOD-free sleep/wake done (HWC socket skipped).\n")
+                    + diag;
+        }
+    }
+
+    /**
+     * Rescue helper 2 (Root, keeps apps open): restarts SystemUI to clear stuck double-lockscreen / AOD overlay.
+     */
+    public static String restartHostSystemUi(Context context, String host, int port) throws Exception {
+        AdbKeyPair pair = AdbKeyPair.loadOrGenerate(context.getApplicationContext().getFilesDir());
+        try (AdbConnection conn = AdbConnection.connect(host, port, pair, null)) {
+            return conn.execShell(
+                    "if timeout 3 su -c id >/dev/null 2>&1; then "
+                            + "su -c 'pkill -f com.android.systemui 2>/dev/null || killall com.android.systemui 2>/dev/null || true'; "
+                            + "echo 'SystemUI restarted (lockscreen/AOD overlay cleared; apps kept open).'; "
+                            + "else echo 'Root (Magisk su for shell) not granted — allow Shell in Magisk first.'; fi"
+            ).trim();
+        }
+    }
+
+    /**
+     * Rescue helper 3 (Root, ~10s userspace soft restart): restarts SurfaceFlinger, Exynos HWC,
+     * Lights HAL, and Android framework (stop -> start) without a full cold reboot.
+     */
+    public static String softRestartHostGraphics(Context context, String host, int port) throws Exception {
+        AdbKeyPair pair = AdbKeyPair.loadOrGenerate(context.getApplicationContext().getFilesDir());
+        try (AdbConnection conn = AdbConnection.connect(host, port, pair, null)) {
+            return conn.execShell(
+                    "if timeout 3 su -c id >/dev/null 2>&1; then "
+                            + "su -c 'nohup sh -c \"sleep 0.3; stop; sleep 1; start\" >/dev/null 2>&1 &'; "
+                            + "echo 'Soft-restarting S10 display stack (SurfaceFlinger + HWC + Zygote ~10s)...'; "
+                            + "else echo 'Root (Magisk su for shell) not granted — allow Shell in Magisk first.'; fi"
+            ).trim();
         }
     }
 
