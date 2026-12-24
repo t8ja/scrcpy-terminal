@@ -40,9 +40,9 @@ jobs:
           for tag in $TAGS; do
             echo "=== Processing $tag ==="
             rm -rf dist && mkdir -p dist
-            apks="$(git ls-tree -r --name-only "$tag" -- releases/ 2>/dev/null | grep '\.apk$' || true)"
+            apks="$(git ls-tree -r --name-only "$tag" -- releases/ 2>/dev/null | grep -E "(-${tag}\.apk|-${tag}-vc[0-9]+\.apk)$" || true)"
             if [ -z "$apks" ]; then
-              echo "No APKs found under releases/ at $tag, skipping."
+              echo "No APK matching $tag found under releases/, skipping."
               continue
             fi
             while IFS= read -r path; do
@@ -50,9 +50,7 @@ jobs:
               git show "$tag:$path" > "dist/$name"
             done <<< "$apks"
 
-            if [ "$tag" = "v2.5" ]; then
-              (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-            fi
+            (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
             if ! gh release view "$tag" >/dev/null 2>&1; then
               if [ "$tag" = "v2.5" ]; then
