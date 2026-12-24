@@ -4,3 +4,4 @@ app/build/
 *.iml
 local.properties
 *.idsig
+releases/

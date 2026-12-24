@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish assets for (or "all" for every v* tag)'
+        required: false
+        default: "all"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-assets:
+    name: Upload Signed APK Release Assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Upload APK assets from tagged commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            TAGS="${GITHUB_REF_NAME}"
+          elif [ -n "${INPUT_TAG}" ] && [ "${INPUT_TAG}" != "all" ]; then
+            TAGS="${INPUT_TAG}"
+          else
+            TAGS="$(git tag -l 'v*' --sort=v:refname)"
+          fi
+
+          for tag in $TAGS; do
+            echo "=== Processing $tag ==="
+            rm -rf dist && mkdir -p dist
+            apks="$(git ls-tree -r --name-only "$tag" -- releases/ 2>/dev/null | grep '\.apk$' || true)"
+            if [ -z "$apks" ]; then
+              echo "No APKs found under releases/ at $tag, skipping."
+              continue
+            fi
+            while IFS= read -r path; do
+              name="$(basename "$path")"
+              git show "$tag:$path" > "dist/$name"
+            done <<< "$apks"
+
+            if [ "$tag" = "v2.5" ]; then
+              (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+            fi
+
+            if ! gh release view "$tag" >/dev/null 2>&1; then
+              if [ "$tag" = "v2.5" ]; then
+                gh release create "$tag" --title "Scrcpy Terminal $tag" --latest --generate-notes
+              else
+                gh release create "$tag" --title "$tag (Archived Pre-release)" --prerelease \
+                  --notes "Archived early prototype build. See [v2.5](https://github.com/${GITHUB_REPOSITORY}/releases/tag/v2.5) for the current public release."
+              fi
+            fi
+
+            gh release upload "$tag" dist/* --clobber
+          done

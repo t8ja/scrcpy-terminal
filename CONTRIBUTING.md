@@ -21,10 +21,10 @@ cd scrcpy-terminal
 ./build_apk.sh
 ```
 
-Or using Gradle:
+Or using a local Gradle installation (no wrapper JAR is committed):
 
 ```bash
-./gradlew assembleRelease
+gradle assembleRelease
 ```
 
 ## Real-Hardware Testing

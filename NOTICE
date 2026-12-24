@@ -5,13 +5,27 @@ This product bundles unmodified third-party software:
 
 1. scrcpy-server v5.0.1 (`app/src/main/assets/scrcpy-server.jar`)
    Upstream project: https://github.com/Genymobile/scrcpy
+   Release: https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1
+   Commit: dc8a55a24c27ae78ae202b5a3288da681d0f141a
+   SHA-256: 764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536
    Copyright (C) 2018 Genymobile
    Copyright (C) 2018-2026 Romain Vimont
    Licensed under the Apache License, Version 2.0.
    https://github.com/Genymobile/scrcpy/blob/master/LICENSE
 
 Protocol & specification references used in clean-room Java implementations:
-- Android Debug Bridge (ADB) TCP/IP & RSA Auth / SYNC v1 protocol
-  (Android Open Source Project, Apache License 2.0)
-- ITU-T H.264 / ISO/IEC 14496-10 AVC Sequence Parameter Set (SPS) VUI
+- Android Debug Bridge (ADB) TCP/IP & SYNC v1 wire protocol
+  AOSP packages/modules/adb: https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main
+  protocol.txt: https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/protocol.txt
+  SYNC.TXT: https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/SYNC.TXT
+  (Apache License, Version 2.0)
+- Android ADB RSA public key binary format (524-byte Montgomery RSAPublicKey)
+  AOSP libcrypto_utils/android_pubkey.c: https://android.googlesource.com/platform/system/core/+/refs/heads/main/libcrypto_utils/android_pubkey.c
+  (Apache License, Version 2.0)
+- ITU-T Rec. H.264 / ISO/IEC 14496-10 AVC Sequence Parameter Set (SPS) VUI
   bitstream syntax (used in H264SpsPatcher.java)
+  https://www.itu.int/rec/T-REC-H.264
+
+Test-only dependency (not bundled in the APK):
+- JUnit 4 (junit:junit:4.13.2) — https://junit.org/junit4/
+  Licensed under the Eclipse Public License 1.0 (EPL-1.0).
