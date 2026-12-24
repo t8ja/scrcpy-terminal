@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scrcpy Terminal — Turn Old Android 5.0+ Tablets Into Wireless Displays</title>
+  <meta name="description" content="Ultra-lean (~775 KB), pure-Java, zero-native-lib Android 5.0+ scrcpy v5.0.1 client that turns legacy tablets and phones into low-latency wireless display terminals for modern Android phones.">
+  <meta name="keywords" content="scrcpy, android 5.0, legacy tablet, wireless display, secondary display, adb tcpip, mediacodec, low latency, open source, apk">
+  <meta name="theme-color" content="#0e1217">
+  <link rel="canonical" href="https://t8ja.github.io/scrcpy-terminal/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" href="images/icon.png">
+  <link rel="apple-touch-icon" href="images/icon.png">
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://t8ja.github.io/scrcpy-terminal/">
+  <meta property="og:title" content="Scrcpy Terminal — Wireless Display for Legacy Android 5.0+ Devices">
+  <meta property="og:description" content="Pure-Java, zero-AndroidX, zero-native-.so scrcpy v5.0.1 client built for 1 GB RAM Android 5.0+ tablets and phones.">
+  <meta property="og:image" content="https://t8ja.github.io/scrcpy-terminal/images/og-card.png">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Scrcpy Terminal — Wireless Display for Legacy Android 5.0+ Devices">
+  <meta name="twitter:description" content="Turn old Android 5.0+ tablets and phones into low-latency wireless display terminals with pure Java and scrcpy v5.0.1.">
+  <meta name="twitter:image" content="https://t8ja.github.io/scrcpy-terminal/images/og-card.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Scrcpy Terminal",
+    "operatingSystem": "Android 5.0+",
+    "softwareVersion": "2.5",
+    "applicationCategory": "UtilitiesApplication",
+    "description": "Ultra-lean, zero-native-lib pure-Java Android 5.0+ scrcpy v5.0.1 client that turns legacy tablets and phones into low-latency wireless display terminals for modern Android phones.",
+    "url": "https://t8ja.github.io/scrcpy-terminal/",
+    "downloadUrl": "https://github.com/t8ja/scrcpy-terminal/releases/download/v2.5/scrcpy-terminal-v2.5.apk",
+    "image": "https://t8ja.github.io/scrcpy-terminal/images/icon.png",
+    "screenshot": "https://t8ja.github.io/scrcpy-terminal/images/launcher-ui.png",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "codeRepository": "https://github.com/t8ja/scrcpy-terminal",
+    "author": [
+      { "@type": "Person", "name": "t8ja", "url": "https://github.com/t8ja" },
+      { "@type": "Person", "name": "Neon" }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="#" class="brand" id="nav-brand">
+        <img src="favicon.svg" alt="Scrcpy Terminal icon" width="30" height="30">
+        <span>Scrcpy Terminal</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#interface">Interface</a></li>
+          <li><a href="#modes">Modes</a></li>
+          <li><a href="#setup">Setup</a></li>
+          <li><a href="#compatibility">Compatibility</a></li>
+          <li><a href="#sources">Sources</a></li>
+          <li><a href="https://github.com/t8ja/scrcpy-terminal" class="nav-github" id="nav-github">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="container hero-inner">
+        <div class="eyebrow">Open Source · Android 5.0+ · scrcpy-server v5.0.1</div>
+        <h1>Turn old Android 5.0+ tablets into low-latency wireless displays.</h1>
+        <p class="hero-lead">
+          Scrcpy Terminal is a ~775 KB, zero-AndroidX, pure-Java Android client bundling the unmodified official
+          <code>scrcpy-server</code> v5.0.1. Give retired 1 GB RAM tablets and phones a fast second life as wireless
+          secondary displays for modern Android smartphones—with zero native <code>.so</code> binaries and no PC required.
+        </p>
+        <div class="hero-actions">
+          <a
+            id="btn-download-apk"
+            class="btn btn-primary"
+            href="https://github.com/t8ja/scrcpy-terminal/releases/download/v2.5/scrcpy-terminal-v2.5.apk"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download v2.5 APK (773 KB)
+          </a>
+          <a
+            id="btn-obtainium"
+            class="btn btn-secondary"
+            href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.pixi3.scrcpy%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ft8ja%2Fscrcpy-terminal%22%2C%22author%22%3A%22t8ja%22%2C%22name%22%3A%22Scrcpy%20Terminal%22%7D"
+          >
+            Install via Obtainium
+          </a>
+          <a
+            id="btn-releases"
+            class="btn btn-secondary"
+            href="https://github.com/t8ja/scrcpy-terminal/releases/latest"
+          >
+            Release Notes
+          </a>
+        </div>
+        <div class="hero-specs">
+          <span>Android 5.0+ (API 21+)</span>
+          <span class="spec-sep">·</span>
+          <span>ARMv7 / ARM64 / x86</span>
+          <span class="spec-sep">·</span>
+          <span>~44 MB RAM PSS</span>
+          <span class="spec-sep">·</span>
+          <span>Apache-2.0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interface Showcase -->
+    <section class="section" id="interface">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Interface</div>
+          <h2>Built directly on Android Framework UI for instant startup.</h2>
+          <p>No heavy widget libraries or nested bloat. Switch between the launcher and streaming HUD below, or click the image to inspect it full size.</p>
+        </div>
+
+        <div class="showcase-tabs" role="tablist" aria-label="App interface views">
+          <button type="button" class="tab-btn active" id="tab-launcher" role="tab" aria-selected="true" data-src="images/launcher-ui.png" data-alt="Scrcpy Terminal launcher and tuning UI showing host ADB connection, Display Mode C/B/A selector, H.264 presets, and Fix Host rescue button" data-caption="Dark zero-AndroidX launcher with automatic hotspot gateway detection, Auto-Fit client resolution matching, Mode C/B/A controls, H.264 tuning presets, and 3-stage Fix Host rescue.">
+            Launcher &amp; Tuning
+          </button>
+          <button type="button" class="tab-btn" id="tab-stream" role="tab" aria-selected="false" data-src="images/stream-hud-ui.png" data-alt="Scrcpy Terminal streaming view showing a 1280x800 secondary display, live top-left telemetry HUD, and expanded top-right control toolbar" data-caption="Full-screen immersive SurfaceView session showing an example secondary display, toggleable live HUD, and collapsible top-right control bar (Apps, Full, Back, Home, Recents, Notif, Rotate, HUD, Exit).">
+            Streaming View &amp; HUD
+          </button>
+        </div>
+
+        <div class="showcase-frame">
+          <button type="button" id="showcase-zoom-btn" aria-label="Zoom screenshot">
+            <img id="showcase-img" src="images/launcher-ui.png" alt="Scrcpy Terminal launcher and tuning UI showing host ADB connection, Display Mode C/B/A selector, H.264 presets, and Fix Host rescue button" width="1280" height="800">
+          </button>
+        </div>
+
+        <div class="showcase-caption">
+          <span id="showcase-caption-text">Dark zero-AndroidX launcher with automatic hotspot gateway detection, Auto-Fit client resolution matching, Mode C/B/A controls, H.264 tuning presets, and 3-stage Fix Host rescue.</span>
+          <span class="hud-sample">1280x800 | 30fps d:0 | dec:12ms b:1 | gap:33ms | 2940k q:0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Engineering Highlights -->
+    <section class="section" id="engineering">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Low-Latency Engineering</div>
+          <h2>Tuned for legacy hardware H.264 decoders and 2.4 GHz Wi-Fi.</h2>
+          <p>Older tablets struggle when scrcpy clients leave decoder buffering or socket queues unchecked. Scrcpy Terminal eliminates those bottlenecks in pure Java.</p>
+        </div>
+
+        <div class="three-col">
+          <article class="feature-col">
+            <h3>Zero-Reorder H.264 SPS Patcher</h3>
+            <p>
+              Many MediaTek, ARM, and Intel API 21 hardware decoders buffer 3–5 frames waiting for B-frame reordering.
+              <code>H264SpsPatcher</code> rewrites incoming SPS NALUs on the fly to set
+              <code>max_num_reorder_frames=0</code> and <code>max_dec_frame_buffering=1</code>.
+            </p>
+          </article>
+          <article class="feature-col">
+            <h3>Dual-Thread MediaCodec &amp; Backpressure</h3>
+            <p>
+              Socket reads are decoupled from a dedicated <code>THREAD_PRIORITY_URGENT_DISPLAY</code> render thread,
+              while ADB receive-window backpressure (<code>maxBufferedChunks=2</code>) drops stale frames at the host
+              encoder instead of filling RAM over 2.4 GHz Wi-Fi.
+            </p>
+          </article>
+          <article class="feature-col">
+            <h3>Zero Native .so, Zero AndroidX</h3>
+            <p>
+              Pure-Java ADB TCP/IP, RSA authentication, and <code>SYNC</code> file pushing mean one tiny APK runs on
+              <code>armeabi-v7a</code>, <code>arm64-v8a</code>, and <code>x86</code> tablets down to Android 5.0
+              Lollipop with ~44 MB RAM PSS.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Display Modes -->
+    <section class="section" id="modes">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Display Modes</div>
+          <h2>Three ways to pair a legacy terminal with a modern phone.</h2>
+          <p>Choose the display mode that best fits your host Android version and screen setup.</p>
+        </div>
+
+        <div class="modes-grid">
+          <article class="mode-panel">
+            <div class="mode-label">Mode C · Recommended (Android 16)</div>
+            <h3>Overlay Display</h3>
+            <p>
+              Creates a native secondary display via <code>overlay_display_devices</code> so apps launch normally on
+              Android 16 (working around QPR2/3 <code>--new-display</code> restrictions) and cleans up automatically on exit.
+            </p>
+            <div class="mode-meta">Auto-Fit WxH/DPI · Fullscreen expansion</div>
+          </article>
+
+          <article class="mode-panel">
+            <div class="mode-label">Mode B · Android 10–15</div>
+            <h3>Virtual Display</h3>
+            <p>
+              Uses scrcpy's native <code>new_display</code> virtual display with independent DPI and resolution, plus
+              the built-in in-stream <code>⋮ → Apps</code> launcher (<code>TYPE_START_APP</code>) and <code>⋮ → Full</code> maximizer.
+            </p>
+            <div class="mode-meta">Native scrcpy virtual display</div>
+          </article>
+
+          <article class="mode-panel">
+            <div class="mode-label">Mode A · Android 5–16</div>
+            <h3>Main Screen Mirror</h3>
+            <p>
+              Mirrors the host's main display full screen or with an optional crop region. Includes optional
+              <code>Host OLED Off</code>, an in-stream <code>⋮ → OLED</code> toggle, and 3-stage <code>Fix Host</code> recovery.
+            </p>
+            <div class="mode-meta">cleanup=true safe power restoration</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section" id="setup">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Quick Start</div>
+          <h2>Up and running in three steps.</h2>
+          <p>Connect over a mobile hotspot or trusted local Wi-Fi network—only expose ADB TCP/IP on private networks you control.</p>
+        </div>
+
+        <div class="steps-list">
+          <div class="step-row">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h3>Enable ADB over TCP/IP on the host phone</h3>
+              <p>Connect your modern Android phone once to a PC (or a root terminal / Termux) and open port <code>5555</code>:</p>
+              <div class="cmd-box">
+                <code id="cmd-adb-tcpip">adb tcpip 5555</code>
+                <button type="button" class="copy-btn" id="copy-adb-tcpip" data-copy="cmd-adb-tcpip">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-row">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h3>Install Scrcpy Terminal on the legacy client</h3>
+              <p>
+                Download the signed <a href="https://github.com/t8ja/scrcpy-terminal/releases/download/v2.5/scrcpy-terminal-v2.5.apk">v2.5 APK</a>
+                directly, or install via <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.pixi3.scrcpy%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ft8ja%2Fscrcpy-terminal%22%2C%22author%22%3A%22t8ja%22%2C%22name%22%3A%22Scrcpy%20Terminal%22%7D">Obtainium</a>
+                for automatic GitHub Release updates.
+              </p>
+            </div>
+          </div>
+
+          <div class="step-row">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h3>Join the hotspot, tap Auto-Fit, and connect</h3>
+              <p>
+                Connect the old tablet or phone to the host's Wi-Fi hotspot. Scrcpy Terminal auto-detects the gateway IP
+                (e.g., <code>192.168.43.1</code>). Tap <strong>Auto-Fit</strong> to match the display to 8 px H.264 macroblocks,
+                then tap <strong>CONNECT</strong> and accept the RSA prompt on the host.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="checksums">
+          <div class="checksums-title">SHA-256 Verification (v2.5)</div>
+          <div class="checksum-row">
+            <div class="checksum-info">
+              <div class="checksum-name">scrcpy-terminal-v2.5.apk</div>
+              <div class="checksum-hash" id="sha-apk">896d6df0db0cd5a79911b0700f60161aebad5124de22555b63afbf7b9ae21bb9</div>
+            </div>
+            <button type="button" class="copy-btn" id="copy-sha-apk" data-copy="sha-apk">Copy</button>
+          </div>
+          <div class="checksum-row">
+            <div class="checksum-info">
+              <div class="checksum-name">Bundled scrcpy-server-v5.0.1 (unmodified)</div>
+              <div class="checksum-hash" id="sha-server">764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536</div>
+            </div>
+            <button type="button" class="copy-btn" id="copy-sha-server" data-copy="sha-server">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compatibility -->
+    <section class="section" id="compatibility">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Device Compatibility</div>
+          <h2>Broad legacy client support across ARM and x86.</h2>
+          <p>Zero native libraries means no Bionic linker or CPU ABI mismatches on older Android releases.</p>
+        </div>
+
+        <div class="compat-grid">
+          <div class="compat-box">
+            <h3>Legacy Client Terminals (Android 5.0+ / API 21+)</h3>
+            <ul class="compat-list">
+              <li><strong>MediaTek (MT8127, MT8163, MT8173, MT6735/6753):</strong> Alcatel Pixi 3/4, Lenovo Tab 2–4, Amazon Fire 7/HD 8/HD 10 (5th–9th gen), ASUS ZenPad. Auto-probes <code>vdec-lowlatency</code>.</li>
+              <li><strong>Qualcomm Snapdragon (S410, S615, S800–S820):</strong> Nexus 5/6/7 (2013), Galaxy Tab A/E/S2, Moto G/E/X, LG G3/G4/V20, Xperia Z2/Z3 Tablet Compact.</li>
+              <li><strong>Samsung Exynos (5420–7870):</strong> Galaxy Tab S/S2/A (2016), Galaxy S5/S6/S7, Note 4/5.</li>
+              <li><strong>Intel Atom x86 (Z3560/Z3580/Z3735):</strong> ASUS ZenPad S 8.0, Dell Venue 7/8, Lenovo Yoga Tablet 2, Nokia N1.</li>
+            </ul>
+          </div>
+          <div class="compat-box">
+            <h3>Modern Host Phones (Android 5.0–16)</h3>
+            <ul class="compat-list">
+              <li><strong>Android 16 (Pixel, EvolutionX, LineageOS 23+, OneUI 8):</strong> Use <strong>Mode C (Overlay Display)</strong> for native app launching, or Mode B with <code>⋮ → Apps</code>.</li>
+              <li><strong>Android 10–15:</strong> Both <strong>Mode C</strong> and <strong>Mode B (Virtual Display)</strong> work out of the box.</li>
+              <li><strong>Android 5.0–9.0:</strong> Use <strong>Mode A (Main Screen Mirror)</strong>.</li>
+              <li><strong>Samsung Exynos hosts:</strong> Keep Codec Options blank for lowest latency. Use <code>⋮ → OLED</code> instead of the physical Power button; if stuck dim, run <strong>Fix Host</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources & Attributions -->
+    <section class="section" id="sources">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Sources &amp; Provenance</div>
+          <h2>Built transparently on verified open standards.</h2>
+          <p>Every upstream binary, protocol reference, and specification used in Scrcpy Terminal is documented and linked directly.</p>
+        </div>
+
+        <div class="sources-grid">
+          <div class="source-item">
+            <h3><a href="https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1">Genymobile/scrcpy v5.0.1</a></h3>
+            <p>Unmodified <code>scrcpy-server-v5.0.1</code> (commit <code>dc8a55a</code>, Apache-2.0) bundled in APK assets, plus v5.0.1 video/control wire protocol reference.</p>
+          </div>
+          <div class="source-item">
+            <h3><a href="https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main">AOSP ADB &amp; SYNC Specifications</a></h3>
+            <p>Clean-room Java implementation of <code>protocol.txt</code>, <code>SYNC.TXT</code>, and <code>libcrypto_utils/android_pubkey.c</code> (Apache-2.0).</p>
+          </div>
+          <div class="source-item">
+            <h3><a href="https://www.itu.int/rec/T-REC-H.264">ITU-T Rec. H.264 / ISO/IEC 14496-10</a></h3>
+            <p>Annex B NAL framing, Exp-Golomb coding, and SPS VUI bitstream restriction syntax used in <code>H264SpsPatcher.java</code>.</p>
+          </div>
+          <div class="source-item">
+            <h3><a href="https://developer.android.com/reference/android/media/MediaCodec">Android Framework SDK (API 21+)</a></h3>
+            <p>Standard <code>MediaCodec</code>, <code>SurfaceView</code>, and <code>WifiManager</code> APIs, plus test-only JUnit 4 (<code>4.13.2</code>, EPL-1.0).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>Co-authored by <strong>t8ja</strong> &amp; <strong>Neon</strong> · Licensed under <a href="https://github.com/t8ja/scrcpy-terminal/blob/main/LICENSE">Apache-2.0</a>.</div>
+      <div class="footer-links">
+        <a href="https://github.com/t8ja/scrcpy-terminal">GitHub</a>
+        <a href="https://github.com/t8ja/scrcpy-terminal/releases">Releases</a>
+        <a href="https://github.com/t8ja/scrcpy-terminal/blob/main/NOTICE">NOTICE</a>
+        <a href="https://github.com/t8ja/scrcpy-terminal/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a href="https://github.com/t8ja/scrcpy-terminal/blob/main/SECURITY.md">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Full-resolution Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full resolution screenshot preview">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">&times;</button>
+    <img id="lightbox-img" src="images/launcher-ui.png" alt="Full resolution preview">
+  </div>
+
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll('.tab-btn');
+      var img = document.getElementById('showcase-img');
+      var caption = document.getElementById('showcase-caption-text');
+      var zoomBtn = document.getElementById('showcase-zoom-btn');
+      var lightbox = document.getElementById('lightbox');
+      var lightboxImg = document.getElementById('lightbox-img');
+      var lightboxClose = document.getElementById('lightbox-close');
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('active');
+          tab.setAttribute('aria-selected', 'true');
+          img.src = tab.dataset.src;
+          img.alt = tab.dataset.alt;
+          caption.textContent = tab.dataset.caption;
+          lightboxImg.src = tab.dataset.src;
+          lightboxImg.alt = tab.dataset.alt;
+        });
+      });
+
+      zoomBtn.addEventListener('click', function () {
+        lightboxImg.src = img.src;
+        lightboxImg.alt = img.alt;
+        lightbox.classList.add('open');
+      });
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+      }
+
+      lightboxClose.addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeLightbox();
+      });
+
+      document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = document.getElementById(btn.dataset.copy);
+          if (!target) return;
+          var text = target.textContent.trim();
+          var done = function () {
+            var orig = btn.textContent;
+            btn.textContent = 'Copied';
+            btn.classList.add('copied');
+            setTimeout(function () {
+              btn.textContent = orig;
+              btn.classList.remove('copied');
+            }, 1600);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {});
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            done();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

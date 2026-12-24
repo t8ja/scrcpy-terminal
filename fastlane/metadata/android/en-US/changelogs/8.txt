@@ -1,0 +1,6 @@
+- Public release as Scrcpy Terminal (v2.5)
+- Auto-Fit client resolution (8 px aligned) and DPI detection
+- Mode C Overlay Display, Mode B Virtual Display, and Mode A Mirror/Crop
+- Zero-Reorder H.264 SPS Patcher and dual-thread async MediaCodec
+- Android 16 fullscreen expansion, in-stream Apps/Full/OLED/HUD controls
+- 3-stage Fix Host display rescue and safe cleanup=true OLED restoration

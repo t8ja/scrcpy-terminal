@@ -23,6 +23,12 @@ echo "==> [1/5] Linking AndroidManifest & assets with aapt2 (v$VERSION_NAME / in
 sed 's/<manifest /<manifest package="com.pixi3.scrcpy" /' \
   "$PROJECT_DIR/app/src/main/AndroidManifest.xml" > "$OUT_DIR/AndroidManifest.xml"
 
+RES_ARGS=()
+if [ -d "$PROJECT_DIR/app/src/main/res" ]; then
+  "$BUILD_TOOLS/aapt2" compile --dir "$PROJECT_DIR/app/src/main/res" -o "$OUT_DIR/res.zip"
+  RES_ARGS+=("$OUT_DIR/res.zip")
+fi
+
 "$BUILD_TOOLS/aapt2" link \
   -o "$OUT_DIR/unaligned.apk" \
   -I "$ANDROID_JAR" \
@@ -33,7 +39,8 @@ sed 's/<manifest /<manifest package="com.pixi3.scrcpy" /' \
   --target-sdk-version 28 \
   --version-code "$VERSION_CODE" \
   --version-name "$VERSION_NAME" \
-  --java "$GEN_DIR"
+  --java "$GEN_DIR" \
+  "${RES_ARGS[@]}"
 
 echo "==> [2/5] Compiling Java 8 sources..."
 find "$PROJECT_DIR/app/src/main/java" "$GEN_DIR" -name '*.java' > "$OUT_DIR/sources.txt"

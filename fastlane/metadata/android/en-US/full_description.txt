@@ -1,0 +1,22 @@
+Scrcpy Terminal turns older Android 5.0+ tablets and phones into ultra-lean, low-latency wireless display terminals for modern Android smartphones.
+
+Built as a lightweight (~775 KB) pure-Java Android client with zero AndroidX dependencies and zero native .so libraries, it runs smoothly on 1 GB RAM devices across ARMv7, ARM64, and x86 architectures. Bundles the unmodified official Genymobile/scrcpy server v5.0.1 (Apache-2.0).
+
+KEY FEATURES
+- Broad legacy compatibility: Android 5.0+ (API 21+), ~44 MB RAM PSS, pure Java ADB TCP/IP with RSA authentication.
+- Zero-Reorder H.264 SPS Patcher: Patches incoming SPS NALUs on the fly (max_num_reorder_frames=0, max_dec_frame_buffering=1) to eliminate multi-frame reorder buffering on legacy MediaTek, ARM, and Intel decoders.
+- Low-latency decode pipeline: Dual-thread asynchronous MediaCodec (URGENT_DISPLAY), ADB receive-window backpressure, MediaTek vdec-lowlatency probing, and WIFI_MODE_FULL_HIGH_PERF WifiLock.
+- Mode C (Overlay Display): Recommended for Android 16; creates a native secondary display with full app launching and cleans up automatically on exit.
+- Mode B (Virtual Display): Native scrcpy virtual display (new_display) for Android 10-15 with a built-in app launcher (TYPE_START_APP).
+- Mode A (Main Screen Mirror): Full-screen or optional cropped mirroring with Host OLED Off and an in-stream OLED power toggle.
+- Auto-Fit display detection: Matches client native landscape resolution (aligned to 8 px H.264 macroblocks) and DPI automatically.
+- Android 16 fullscreen expansion: Forces non-resizable and portrait-locked apps to expand across landscape displays, plus an in-stream Full button.
+- Live HUD: Toggleable persistent telemetry showing resolution, FPS, dropped frames, decode latency, buffer depth, packet gap, bitrate, and ADB queue depth.
+- 3-stage Fix Host display rescue: Recovers host displays stuck dim or on a duplicate lockscreen after OLED power-off.
+
+REQUIREMENTS
+- Client (Terminal): Android 5.0+ (API 21+), hardware H.264 MediaCodec decoder, Wi-Fi.
+- Host (Phone): Android 5.0-16 with ADB over TCP/IP enabled (adb tcpip 5555).
+
+OPEN SOURCE & CREDITS
+Licensed under Apache License 2.0. Bundles unmodified scrcpy-server-v5.0.1 from Genymobile/scrcpy (Apache-2.0). Co-authored by t8ja and Neon.
