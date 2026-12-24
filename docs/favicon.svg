@@ -1,61 +1,91 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bgA" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="bgW" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#142934"/>
       <stop offset="100%" stop-color="#0A141A"/>
     </linearGradient>
-    <linearGradient id="screenA" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#B2FF59"/>
-      <stop offset="55%" stop-color="#A4C639"/>
-      <stop offset="100%" stop-color="#7CB342"/>
+    <linearGradient id="bezelW" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B6F556"/>
+      <stop offset="52%" stop-color="#A4C639"/>
+      <stop offset="100%" stop-color="#7CA82E"/>
     </linearGradient>
-    <linearGradient id="rayTrailA" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+    <linearGradient id="screenBgW" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0D1E28"/>
+      <stop offset="100%" stop-color="#071219"/>
+    </linearGradient>
+    <linearGradient id="domeW" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B2E446"/>
+      <stop offset="55%" stop-color="#A0C535"/>
+      <stop offset="100%" stop-color="#87AC2A"/>
+    </linearGradient>
+    <linearGradient id="rayTrailW" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
       <stop offset="48%" stop-color="#3DDC84" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="#A4C639" stop-opacity="0.0"/>
     </linearGradient>
+    <filter id="tabletShadowW" x="-14%" y="-14%" width="132%" height="132%">
+      <feDropShadow dx="-4" dy="8" stdDeviation="8" flood-color="#040B10" flood-opacity="0.50"/>
+    </filter>
+    <filter id="phoneShadowW" x="-25%" y="-20%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#040B10" flood-opacity="0.44"/>
+    </filter>
+    <filter id="chinShadowW" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#03080C" flood-opacity="0.50"/>
+    </filter>
+    <clipPath id="innerWindowClipW">
+      <rect x="-103" y="-69" width="206" height="138" rx="16"/>
+    </clipPath>
   </defs>
 
   <!-- Classic Android dark slate rounded square tile -->
-  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bgA)"/>
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bgW)"/>
   <rect x="22" y="22" width="468" height="468" rx="106" fill="none" stroke="#3DDC84" stroke-opacity="0.22" stroke-width="4"/>
 
-  <g transform="translate(8, -4)">
+  <g transform="translate(8, -2)">
     <!-- Subtle diagonal quantum motion sweep -->
-    <polygon points="88,424 196,112 432,292" fill="url(#rayTrailA)"/>
+    <polygon points="88,424 196,112 432,292" fill="url(#rayTrailW)"/>
 
     <!-- Rotational afterimage cascade: vertical phone (-8 deg) -> rotating clockwise (+18, +44, +68 deg) -> horizontal tablet (+2 deg) -->
-    <!-- Echo 2 -->
     <g transform="translate(152, 342) rotate(18)">
       <rect x="-37" y="-56" width="74" height="112" rx="15" fill="#3DDC84" fill-opacity="0.28" stroke="#B2FF59" stroke-opacity="0.52" stroke-width="5"/>
     </g>
-    <!-- Echo 3 (mid-swing 44 deg diagonal) -->
     <g transform="translate(204, 294) rotate(44)">
       <rect x="-51" y="-74" width="102" height="148" rx="18" fill="#3DDC84" fill-opacity="0.40" stroke="#A4C639" stroke-opacity="0.76" stroke-width="6.5"/>
     </g>
-    <!-- Echo 4 (nearly horizontal 68 deg) -->
     <g transform="translate(256, 246) rotate(68)">
       <rect x="-67" y="-95" width="134" height="190" rx="22" fill="#A4C639" fill-opacity="0.56" stroke="#B2FF59" stroke-opacity="0.88" stroke-width="8"/>
     </g>
 
-    <!-- Main hero landscape tablet screen (horizontal, +2 deg) -->
-    <g transform="translate(304, 198) rotate(2)">
-      <rect x="-123" y="-89" width="246" height="178" rx="28" fill="url(#screenA)"/>
-      <rect x="-103" y="-69" width="206" height="138" rx="16" fill="#0B1921"/>
-      <!-- Minimalist crisp screen UI geometry -->
-      <rect x="-84" y="-48" width="96" height="17" rx="8.5" fill="#3DDC84"/>
-      <rect x="-84" y="-19" width="146" height="11" rx="5.5" fill="#A4C639" fill-opacity="0.55"/>
-      <rect x="-84" y="2" width="114" height="11" rx="5.5" fill="#A4C639" fill-opacity="0.32"/>
-      <!-- Bold white expand arrow inside screen -->
-      <path d="M 50 -44 L 82 -44 L 82 -12" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 82 -44 L 42 -4" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
-      <!-- Live indicator pill -->
-      <circle cx="-66" cy="39" r="9.5" fill="#B2FF59"/>
-      <rect x="-46" y="33" width="64" height="12" rx="6" fill="#3DDC84" fill-opacity="0.38"/>
+    <!-- Hero landscape tablet window (horizontal, +2 deg) with Bugdroid behind the window -->
+    <g transform="translate(304, 200) rotate(2)">
+      <!-- Authentic Bugdroid antennae aligned radially at +/-30 deg from dome center (0, 18), cleanly detached above bezel (y=-89) -->
+      <line x1="-70" y1="-103" x2="-89" y2="-136" stroke="#B2FF59" stroke-width="12.5" stroke-linecap="round"/>
+      <line x1="70" y1="-103" x2="89" y2="-136" stroke="#B2FF59" stroke-width="12.5" stroke-linecap="round"/>
+
+      <!-- Outer lime tablet bezel -->
+      <rect x="-123" y="-89" width="246" height="178" rx="28" fill="url(#bezelW)" filter="url(#tabletShadowW)"/>
+
+      <!-- Dark inner display cavity -->
+      <rect x="-103" y="-69" width="206" height="138" rx="16" fill="url(#screenBgW)"/>
+
+      <!-- Classic Bugdroid head dome (R=114, center=(0,18)) cropped behind the top bezel window -->
+      <g clip-path="url(#innerWindowClipW)">
+        <path d="M -114 18 A 114 114 0 0 1 114 18 Z" fill="url(#domeW)" filter="url(#chinShadowW)"/>
+        <!-- Friendly classic-proportioned Bugdroid eyes -->
+        <circle cx="-49" cy="-26" r="11.5" fill="#0B1921"/>
+        <circle cx="49" cy="-26" r="11.5" fill="#0B1921"/>
+      </g>
+
+      <!-- Subtle inner window glass frame edge emphasizing droid sits behind the window -->
+      <rect x="-103" y="-69" width="206" height="138" rx="16" fill="none" stroke="#061016" stroke-opacity="0.40" stroke-width="2.5"/>
+
+      <!-- Terminal prompt >_ from icon_sketch_preview.png -->
+      <path d="M -82 31 L -65 44 L -82 57" fill="none" stroke="#B2FF59" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="-46" y1="53" x2="-12" y2="53" stroke="#2E9E70" stroke-width="10" stroke-linecap="round"/>
     </g>
 
     <!-- Origin: larger nearly-vertical white smartphone (-8 deg) -->
-    <g transform="translate(104, 380) rotate(-8)">
+    <g transform="translate(104, 380) rotate(-8)" filter="url(#phoneShadowW)">
       <rect x="-27" y="-44" width="54" height="88" rx="13" fill="#FFFFFF"/>
       <rect x="-19" y="-31" width="38" height="62" rx="6" fill="#0B1921"/>
       <rect x="-7" y="-38" width="14" height="3.5" rx="1.75" fill="#94A3B8"/>
@@ -63,9 +93,5 @@
       <rect x="-13" y="-6" width="17" height="5.5" rx="2.75" fill="#A4C639" fill-opacity="0.72"/>
       <rect x="-8" y="35" width="16" height="3.5" rx="1.75" fill="#94A3B8"/>
     </g>
-
-    <!-- Two subtle comic spark ticks near upper-right -->
-    <path d="M 418 82 L 436 64" stroke="#B2FF59" stroke-width="9" stroke-linecap="round"/>
-    <path d="M 434 116 L 456 112" stroke="#3DDC84" stroke-width="8" stroke-linecap="round"/>
   </g>
 </svg>
