@@ -102,7 +102,7 @@ adb tcpip 5555
 > **Tip for rooted hosts:** A Magisk `service.sh` can set `setprop service.adb.tcp.port 5555 && stop adbd && start adbd` at boot, and appending the terminal's public key (from **`ADB Key`** in the app) to `/data/misc/adb/adb_keys` skips RSA prompts permanently.
 
 ### 2. Install & Connect the Legacy Client Device
-1. Download **`scrcpy-terminal-v2.5.apk`** from [**GitHub Releases**](https://github.com/t8ja/scrcpy-terminal/releases/latest) (or the [**project website**](https://t8ja.github.io/scrcpy-terminal/)), or use [**Obtainium**](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.pixi3.scrcpy%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ft8ja%2Fscrcpy-terminal%22%2C%22author%22%3A%22t8ja%22%2C%22name%22%3A%22Scrcpy%20Terminal%22%7D) for 1-click install and automatic updates.
+1. Download **`scrcpy-terminal-v2.6.apk`** from [**GitHub Releases**](https://github.com/t8ja/scrcpy-terminal/releases/latest) (or the [**project website**](https://t8ja.github.io/scrcpy-terminal/)), or use [**Obtainium**](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.pixi3.scrcpy%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ft8ja%2Fscrcpy-terminal%22%2C%22author%22%3A%22t8ja%22%2C%22name%22%3A%22Scrcpy%20Terminal%22%7D) for 1-click install and automatic updates.
 2. Connect the client device to the host phone's **Wi-Fi Hotspot** (or the same local Wi-Fi network).
 3. Open **Scrcpy Terminal**:
    - On a hotspot, the host gateway IP (e.g. `192.168.43.1`) is auto-detected; on a LAN, enter the host phone's Wi-Fi IP.

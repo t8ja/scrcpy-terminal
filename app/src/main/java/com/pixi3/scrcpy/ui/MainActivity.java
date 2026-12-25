@@ -96,7 +96,7 @@ public final class MainActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Scrcpy Terminal v2.5");
+        title.setText("Scrcpy Terminal v2.6");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.DEFAULT_BOLD);

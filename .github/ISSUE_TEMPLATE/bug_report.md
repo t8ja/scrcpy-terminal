@@ -11,7 +11,7 @@ Briefly describe the issue and when it happens.
 ### Hardware & OS Environment
 - **Client (Terminal) Device:** (e.g., Alcatel Pixi 3 10 LTE, MT8127, Android 5.0, 1 GB RAM)
 - **Host (Phone) Device:** (e.g., Samsung Galaxy S10, Exynos 9820, EvolutionX Android 16, Magisk root)
-- **`scrcpy-terminal` Version:** (e.g., `v2.5`)
+- **`scrcpy-terminal` Version:** (e.g., `v2.6`)
 - **Connection Type:** (e.g., 2.4 GHz phone hotspot / 5 GHz LAN)
 
 ### Stream Configuration

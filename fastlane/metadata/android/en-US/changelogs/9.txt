@@ -1,0 +1,4 @@
+- Added custom launcher icon (Droid Behind Window / Quantum Echo) across all Android densities (mdpi to xxxhdpi)
+- Added Fastlane store metadata and Obtainium 1-click install support
+- Launched project website and download page at t8ja.github.io/scrcpy-terminal
+- Updated documentation with exact upstream provenance and SHA-256 verification

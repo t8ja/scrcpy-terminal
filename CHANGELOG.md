@@ -2,6 +2,12 @@
 
 All releases of **scrcpy-terminal** are published on [GitHub Releases](https://github.com/t8ja/scrcpy-terminal/releases).
 
+## `v2.6` — Launcher Icon, Store Metadata & Website
+- Added custom **Droid Behind Window / Quantum Echo** launcher icon (`ic_launcher`) across all Android mipmap densities (`mdpi` through `xxxhdpi`) and wired `aapt2 compile` resource packaging into `build_apk.sh`.
+- Added standardized Fastlane store metadata under `fastlane/metadata/android/en-US/` (descriptions, feature graphic, unframed screenshots, and per-version changelogs) ready for IzzyOnDroid / F-Droid / Zapstore.
+- Added **Obtainium** 1-click install link and live landing/download site at [t8ja.github.io/scrcpy-terminal](https://t8ja.github.io/scrcpy-terminal/).
+- Preserves `com.pixi3.scrcpy` and the existing signing key for clean in-place upgrades over `v2.5`.
+
 ## `v2.5` — Public Release
 - **Pure-Java, Zero-Native-Lib Client:** ~775 KB Android 5.0+ (API 21+) APK with zero AndroidX and zero native `.so` binaries across `armeabi-v7a`, `arm64-v8a`, and `x86`, bundling unmodified `Genymobile/scrcpy` `scrcpy-server-v5.0.1`.
 - **Auto-Fit Client Display Detection:** Detects the client's native landscape resolution (aligned to 8 px H.264 macroblocks) and DPI on fresh installs, with one-tap **`Auto-Fit`** and **`No Crop`** preset chips.
