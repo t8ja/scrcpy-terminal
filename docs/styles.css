@@ -557,6 +557,57 @@ h3 {
   word-break: break-all;
 }
 
+/* Self-Hosted F-Droid Repo Card */
+.fdroid-card {
+  margin-top: 22px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.fdroid-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.fdroid-info h3 {
+  font-size: 1.05rem;
+  margin-bottom: 6px;
+}
+
+.fdroid-info p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.fdroid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.fdroid-qr {
+  flex-shrink: 0;
+  width: 132px;
+  height: 132px;
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.fdroid-qr img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 /* Compatibility */
 .compat-grid {
   display: grid;
@@ -746,6 +797,11 @@ h3 {
   }
 
   .checksum-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .fdroid-card {
     flex-direction: column;
     align-items: flex-start;
   }

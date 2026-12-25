@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fdroid>
+	<repo icon="icon.png" name="Scrcpy Terminal F-Droid Repo" pubkey="3082052b30820313a003020102020820adeebe5310edb2300d06092a864886f70d01010c05003043310b3009060355040613024852310d300b060355040a130474386a61312530230603550403131c536372637079205465726d696e616c20462d44726f6964205265706f3020170d3236313232353030343634395a180f32303534303531323030343634395a3043310b3009060355040613024852310d300b060355040a130474386a61312530230603550403131c536372637079205465726d696e616c20462d44726f6964205265706f30820222300d06092a864886f70d01010105000382020f003082020a0282020100c88095e274d954431ddbfdad699b447fd17c68f44761b7b2c47abc362eb6e23c6200c689632afcf68f39bc9e7993b6db5d3ec4a198b5badf3b6e2e48c79410a056ed1073a138ab9d6fa28fa83254c17392348891fedbb966d684de5ecd972e4735451ea2afa1aedf0dee7a65a2076b70a8fba6d2fedd4b22f1dae88622780e0814775fc2b8ca407d56a876b1e8ba39496d7678ea97cdad6bc9e3718fc9bc55dc2f0356beadb3bc42f29819f435711462730525e4e97025f18c5a15da912ea231699d1d136c45f486e4881401afdae2b23164586c4bdd6c085ca4e6f7ad2e4f6658672b145cc8367dae0a1611e5098ea699935041836691dcce1cfa69634285da106f0f3c4b42aa3e197de528241ce3062272759909b7b38368410a69b10c457f3a0a72046e12a65d4b4e595df36947d34de17b7e8451379973f5b8e3b8179b0db3846dd2c15697442044564c6d2302ed3028c6b86d41c966cbda3d6d29bb18d71ba34900ebe87289770f64990f1699114d073cea6c65ff4274e880d0e11b3ce9d982369763008b854623305a8774ae92d526974ad8c0eaf88859704b835cd871a185b7cdf85b7190598ce87db75fd3cff001bae0946c622099081e513784e67565112f0cc68e72d106369c4b7c9673a7fa21ea145c08c04b749d508db3eb25380247b2909d563924fd6c60a435cb81a6c3a0f21d61a310e15bcfc121897d5a930203010001a321301f301d0603551d0e0416041454c903f6450090601e624bd0d52e47d1a500607f300d06092a864886f70d01010c050003820201005a25d5b9680b5a1f9024b1750b0ce35c233561baf556316e615accb0548c3d7f5bd20a50dceec9ddc7fb370fac413642ab168fac7f679ccb17268402e31c04dd413edbf03baf76a1f484fd3b63898546eeaec0e9e291aabfd9c9d042a6092cd15877576873230916425625f20fa52cc634e0bdda160bc5dcfbfee492a84e739d1aec3c6a183ef016a9bf7980719225cb2977f74812ce5758f9013b350801571cd0bb077cc0406980633d0ada332088d35c15f6f25d3357e1a20486c5ef35d172f8b23218e5117206009bc20749fd38874614d27c48efc19db0cfcb00e144938e8107534ce167eb30e581b78fca52d0580638683d149f55379fca72e68900c369ce6a36ae8e507589c9ed6a46fafeedce4831eca8f5b1b513859812a83b65094cafbdb861444f33a2be99d4e641f0257bc664bf45f8f6eb3d3c0a5c9c99195be14ae12344b63ab9bacf1e6f23dfc96b46489e9c5c3398177b63bfe51841e04780ddc8d368e959c1fc18eff7be81770d5a8ae3b163666d1e555f7631c8f428220a556187f33bf54fffc0511605a573053f23171df90cdf483d41ee39717d04cafc6cec8a26d97380ba9f675e487fe3b8ad7ada3bfce639fe9cfb1ed2c1dfeb6946a6d7ba02c128584e07b10fc9ae8c9a11631f259d57bce9f0e6263cf8e5ee35e28b39d022975130a2ae497db89500efcdb26cc410eb4e3ba736a765ab55ce0ecd" timestamp="1798159907" url="https://t8ja.github.io/scrcpy-terminal/fdroid/repo" version="20002">
+		<description>Official self-hosted F-Droid repository for Scrcpy Terminal — ultra-lean pure-Java Android 5.0+ wireless display terminal.</description>
+	</repo>
+	<application id="com.pixi3.scrcpy">
+		<id>com.pixi3.scrcpy</id>
+		<added>2026-12-25</added>
+		<lastupdated>2026-12-25</lastupdated>
+		<name>Scrcpy Terminal</name>
+		<summary>Turn old Android 5.0+ devices into low-latency wireless scrcpy terminals</summary>
+		<icon>com.pixi3.scrcpy.9.png</icon>
+		<desc>Scrcpy Terminal turns older Android 5.0+ tablets and phones into ultra-lean, low-latency wireless display terminals for modern Android smartphones.
+
+Built as a lightweight (~775 KB) pure-Java Android client with zero AndroidX dependencies and zero native .so libraries, it runs smoothly on 1 GB RAM devices across ARMv7, ARM64, and x86 architectures. Bundles the unmodified official Genymobile/scrcpy server v5.0.1 (Apache-2.0).
+
+KEY FEATURES
+- Broad legacy compatibility: Android 5.0+ (API 21+), ~44 MB RAM PSS, pure Java ADB TCP/IP with RSA authentication.
+- Zero-Reorder H.264 SPS Patcher: Patches incoming SPS NALUs on the fly (max_num_reorder_frames=0, max_dec_frame_buffering=1) to eliminate multi-frame reorder buffering on legacy MediaTek, ARM, and Intel decoders.
+- Low-latency decode pipeline: Dual-thread asynchronous MediaCodec (URGENT_DISPLAY), ADB receive-window backpressure, MediaTek vdec-lowlatency probing, and WIFI_MODE_FULL_HIGH_PERF WifiLock.
+- Mode C (Overlay Display): Recommended for Android 16; creates a native secondary display with full app launching and cleans up automatically on exit.
+- Mode B (Virtual Display): Native scrcpy virtual display (new_display) for Android 10-15 with a built-in app launcher (TYPE_START_APP).
+- Mode A (Main Screen Mirror): Full-screen or optional cropped mirroring with Host OLED Off and an in-stream OLED power toggle.
+- Auto-Fit display detection: Matches client native landscape resolution (aligned to 8 px H.264 macroblocks) and DPI automatically.
+- Android 16 fullscreen expansion: Forces non-resizable and portrait-locked apps to expand across landscape displays, plus an in-stream Full button.
+- Live HUD: Toggleable persistent telemetry showing resolution, FPS, dropped frames, decode latency, buffer depth, packet gap, bitrate, and ADB queue depth.
+- 3-stage Fix Host display rescue: Recovers host displays stuck dim or on a duplicate lockscreen after OLED power-off.
+
+REQUIREMENTS
+- Client (Terminal): Android 5.0+ (API 21+), hardware H.264 MediaCodec decoder, Wi-Fi.
+- Host (Phone): Android 5.0-16 with ADB over TCP/IP enabled (adb tcpip 5555).
+
+OPEN SOURCE &amp; CREDITS
+Licensed under Apache License 2.0. Bundles unmodified scrcpy-server-v5.0.1 from Genymobile/scrcpy (Apache-2.0). Co-authored by t8ja and Neon.
+</desc>
+		<license>Apache-2.0</license>
+		<categories>System,Connectivity</categories>
+		<category>System</category>
+		<web>https://t8ja.github.io/scrcpy-terminal/</web>
+		<source>https://github.com/t8ja/scrcpy-terminal</source>
+		<tracker>https://github.com/t8ja/scrcpy-terminal/issues</tracker>
+		<changelog>https://github.com/t8ja/scrcpy-terminal/blob/main/CHANGELOG.md</changelog>
+		<author>t8ja</author>
+		<marketversion></marketversion>
+		<marketvercode>9</marketvercode>
+		<package>
+			<version>2.6</version>
+			<versioncode>9</versioncode>
+			<apkname>scrcpy-terminal-v2.6.apk</apkname>
+			<hash type="sha256">55b63d93356a9a80e41cf3d9feb207ac7e6f9ff9d65eb15b91f38b521f25980d</hash>
+			<size>861063</size>
+			<sdkver>21</sdkver>
+			<targetSdkVersion>28</targetSdkVersion>
+			<added>2026-12-25</added>
+			<sig>633b63eeaed07c1040d63d7340288c2e</sig>
+			<permissions>ACCESS_NETWORK_STATE,ACCESS_WIFI_STATE,INTERNET,WAKE_LOCK</permissions>
+		</package>
+	</application>
+</fdroid>

@@ -303,6 +303,33 @@
             <button type="button" class="copy-btn" id="copy-sha-server" data-copy="sha-server">Copy</button>
           </div>
         </div>
+
+        <div class="fdroid-card" id="fdroid-repo">
+          <div class="fdroid-info">
+            <h3>Self-Hosted F-Droid Repository (F-Droid / Droid-ify / Neo Store)</h3>
+            <p>Subscribe directly from any F-Droid client for signed automatic updates—scan the QR code or tap below on Android.</p>
+            <div class="cmd-box">
+              <code id="fdroid-repo-url">https://t8ja.github.io/scrcpy-terminal/fdroid/repo</code>
+              <button type="button" class="copy-btn" id="copy-fdroid-url" data-copy="fdroid-repo-url">Copy</button>
+            </div>
+            <div class="cmd-box">
+              <code id="fdroid-repo-fp">932AEB7110154DE913D957E82FD0CD0EBDC6F3B9D7859BE184D76952ACE138A8</code>
+              <button type="button" class="copy-btn" id="copy-fdroid-fp" data-copy="fdroid-repo-fp">Copy</button>
+            </div>
+            <div class="fdroid-actions">
+              <a
+                id="btn-add-fdroid"
+                class="btn btn-secondary"
+                href="fdroidrepos://t8ja.github.io/scrcpy-terminal/fdroid/repo?fingerprint=932AEB7110154DE913D957E82FD0CD0EBDC6F3B9D7859BE184D76952ACE138A8"
+              >
+                Add to F-Droid Client
+              </a>
+            </div>
+          </div>
+          <div class="fdroid-qr">
+            <img src="images/fdroid-repo-qr.svg" alt="QR code to add Scrcpy Terminal F-Droid repository" width="120" height="120">
+          </div>
+        </div>
       </div>
     </section>
 

@@ -9,6 +9,23 @@ ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 VERSION_CODE=9
 VERSION_NAME="2.6"
 
+UNSIGNED=0
+BUILD_SERVER_FROM_SOURCE=0
+for arg in "$@"; do
+  case "$arg" in
+    --unsigned) UNSIGNED=1 ;;
+    --build-server-from-source) BUILD_SERVER_FROM_SOURCE=1 ;;
+    -h|--help)
+      echo "Usage: $0 [--unsigned] [--build-server-from-source]"
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
 OUT_DIR="$PROJECT_DIR/build/sdk-build"
 OBJ_DIR="$OUT_DIR/obj"
 GEN_DIR="$OUT_DIR/gen"
@@ -18,6 +35,17 @@ RELEASES_DIR="$PROJECT_DIR/releases"
 
 rm -rf "$OUT_DIR"
 mkdir -p "$OBJ_DIR" "$GEN_DIR" "$DEX_DIR" "$APK_DIR" "$RELEASES_DIR"
+
+if [ "$BUILD_SERVER_FROM_SOURCE" -eq 1 ]; then
+  echo "==> [0/5] Building scrcpy-server from third_party/scrcpy submodule..."
+  if [ ! -f "$PROJECT_DIR/third_party/scrcpy/gradlew" ]; then
+    echo "ERROR: third_party/scrcpy submodule not initialized. Run: git submodule update --init" >&2
+    exit 1
+  fi
+  (cd "$PROJECT_DIR/third_party/scrcpy" && ./gradlew :server:assembleRelease)
+  cp -f "$PROJECT_DIR/third_party/scrcpy/server/build/outputs/apk/release/server-release-unsigned.apk" \
+    "$PROJECT_DIR/app/src/main/assets/scrcpy-server.jar"
+fi
 
 echo "==> [1/5] Linking AndroidManifest & assets with aapt2 (v$VERSION_NAME / internal code $VERSION_CODE)..."
 sed 's/<manifest /<manifest package="com.pixi3.scrcpy" /' \
@@ -62,6 +90,13 @@ find "$OBJ_DIR" -name '*.class' > "$OUT_DIR/classes.txt"
 echo "==> [4/5] Packaging classes.dex & zipaligning APK..."
 (cd "$DEX_DIR" && zip -q -u "$OUT_DIR/unaligned.apk" classes*.dex)
 "$BUILD_TOOLS/zipalign" -f 4 "$OUT_DIR/unaligned.apk" "$OUT_DIR/aligned.apk"
+
+if [ "$UNSIGNED" -eq 1 ]; then
+  UNSIGNED_APK="$APK_DIR/scrcpy-terminal-release-unsigned.apk"
+  cp -f "$OUT_DIR/aligned.apk" "$UNSIGNED_APK"
+  echo "DONE (unsigned): $UNSIGNED_APK"
+  exit 0
+fi
 
 if [ ! -f "$HOME/.android/debug.keystore" ]; then
   mkdir -p "$HOME/.android"

@@ -17,12 +17,20 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            // Sign release builds with debug key so APK is immediately installable via adb / sideload
-            signingConfig signingConfigs.debug
+            // Keep release builds unsigned by default for F-Droid; pass -PsignWithDebug for local sideloading
+            if (project.hasProperty("signWithDebug")) {
+                signingConfig signingConfigs.debug
+            }
         }
         debug {
             debuggable true
         }
+    }
+
+    dependenciesInfo {
+        // Strip Google Play's encrypted DEPENDENCY_INFO_BLOCK signing block for F-Droid / reproducible builds
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

@@ -1,0 +1,13 @@
+{
+    "config": {
+        "id": "com.pixi3.scrcpy",
+        "url": "https://github.com/t8ja/scrcpy-terminal",
+        "author": "t8ja",
+        "name": "Scrcpy Terminal"
+    },
+    "icon": "https://t8ja.github.io/scrcpy-terminal/images/icon.png",
+    "categories": ["utilities", "system"],
+    "description": {
+        "en": "Turn old Android 5.0+ tablets and phones into ultra-lean, low-latency wireless display terminals for modern Android phones using pure Java and scrcpy-server v5.0.1."
+    }
+}

@@ -1,0 +1,83 @@
+{
+  "repo": {
+    "timestamp": 1798159907000,
+    "version": 20002,
+    "name": "Scrcpy Terminal F-Droid Repo",
+    "icon": "icon.png",
+    "address": "https://t8ja.github.io/scrcpy-terminal/fdroid/repo",
+    "description": "Official self-hosted F-Droid repository for Scrcpy Terminal \u2014 ultra-lean pure-Java Android 5.0+ wireless display terminal."
+  },
+  "requests": {
+    "install": [],
+    "uninstall": []
+  },
+  "apps": [
+    {
+      "authorName": "t8ja",
+      "categories": [
+        "System",
+        "Connectivity"
+      ],
+      "changelog": "https://github.com/t8ja/scrcpy-terminal/blob/main/CHANGELOG.md",
+      "suggestedVersionCode": "9",
+      "issueTracker": "https://github.com/t8ja/scrcpy-terminal/issues",
+      "license": "Apache-2.0",
+      "sourceCode": "https://github.com/t8ja/scrcpy-terminal",
+      "webSite": "https://t8ja.github.io/scrcpy-terminal/",
+      "added": 1798159905000,
+      "icon": "com.pixi3.scrcpy.9.png",
+      "packageName": "com.pixi3.scrcpy",
+      "lastUpdated": 1798159905000,
+      "localized": {
+        "en-US": {
+          "description": "Scrcpy Terminal turns older Android 5.0+ tablets and phones into ultra-lean, low-latency wireless display terminals for modern Android smartphones.\n\nBuilt as a lightweight (~775 KB) pure-Java Android client with zero AndroidX dependencies and zero native .so libraries, it runs smoothly on 1 GB RAM devices across ARMv7, ARM64, and x86 architectures. Bundles the unmodified official Genymobile/scrcpy server v5.0.1 (Apache-2.0).\n\nKEY FEATURES\n- Broad legacy compatibility: Android 5.0+ (API 21+), ~44 MB RAM PSS, pure Java ADB TCP/IP with RSA authentication.\n- Zero-Reorder H.264 SPS Patcher: Patches incoming SPS NALUs on the fly (max_num_reorder_frames=0, max_dec_frame_buffering=1) to eliminate multi-frame reorder buffering on legacy MediaTek, ARM, and Intel decoders.\n- Low-latency decode pipeline: Dual-thread asynchronous MediaCodec (URGENT_DISPLAY), ADB receive-window backpressure, MediaTek vdec-lowlatency probing, and WIFI_MODE_FULL_HIGH_PERF WifiLock.\n- Mode C (Overlay Display): Recommended for Android 16; creates a native secondary display with full app launching and cleans up automatically on exit.\n- Mode B (Virtual Display): Native scrcpy virtual display (new_display) for Android 10-15 with a built-in app launcher (TYPE_START_APP).\n- Mode A (Main Screen Mirror): Full-screen or optional cropped mirroring with Host OLED Off and an in-stream OLED power toggle.\n- Auto-Fit display detection: Matches client native landscape resolution (aligned to 8 px H.264 macroblocks) and DPI automatically.\n- Android 16 fullscreen expansion: Forces non-resizable and portrait-locked apps to expand across landscape displays, plus an in-stream Full button.\n- Live HUD: Toggleable persistent telemetry showing resolution, FPS, dropped frames, decode latency, buffer depth, packet gap, bitrate, and ADB queue depth.\n- 3-stage Fix Host display rescue: Recovers host displays stuck dim or on a duplicate lockscreen after OLED power-off.\n\nREQUIREMENTS\n- Client (Terminal): Android 5.0+ (API 21+), hardware H.264 MediaCodec decoder, Wi-Fi.\n- Host (Phone): Android 5.0-16 with ADB over TCP/IP enabled (adb tcpip 5555).\n\nOPEN SOURCE & CREDITS\nLicensed under Apache License 2.0. Bundles unmodified scrcpy-server-v5.0.1 from Genymobile/scrcpy (Apache-2.0). Co-authored by t8ja and Neon.\n",
+          "featureGraphic": "featureGraphic_t34dXBYmVfsPyVmNuHGDrIxeYQpILEbqm0F2X3NhOFg=.png",
+          "icon": "icon_7cvbv3gCixdr6GZbcBvARykN4vR3l6Gl9reyl684CDM=.png",
+          "name": "Scrcpy Terminal",
+          "phoneScreenshots": [
+            "1_launcher.png",
+            "2_stream_hud.png"
+          ],
+          "summary": "Turn old Android 5.0+ devices into low-latency wireless scrcpy terminals",
+          "whatsNew": "- Added custom launcher icon (Droid Behind Window / Quantum Echo) across all Android densities (mdpi to xxxhdpi)\n- Added Fastlane store metadata and Obtainium 1-click install support\n- Launched project website and download page at t8ja.github.io/scrcpy-terminal\n- Updated documentation with exact upstream provenance and SHA-256 verification\n"
+        }
+      }
+    }
+  ],
+  "packages": {
+    "com.pixi3.scrcpy": [
+      {
+        "added": 1798159905000,
+        "apkName": "scrcpy-terminal-v2.6.apk",
+        "hash": "55b63d93356a9a80e41cf3d9feb207ac7e6f9ff9d65eb15b91f38b521f25980d",
+        "hashType": "sha256",
+        "minSdkVersion": 21,
+        "packageName": "com.pixi3.scrcpy",
+        "sig": "633b63eeaed07c1040d63d7340288c2e",
+        "signer": "63278919351cfa68d0c7f43857951f62b2b6ad746a589dc3a7eed989a6a0700b",
+        "size": 861063,
+        "targetSdkVersion": 28,
+        "uses-permission": [
+          [
+            "android.permission.INTERNET",
+            null
+          ],
+          [
+            "android.permission.ACCESS_NETWORK_STATE",
+            null
+          ],
+          [
+            "android.permission.ACCESS_WIFI_STATE",
+            null
+          ],
+          [
+            "android.permission.WAKE_LOCK",
+            null
+          ]
+        ],
+        "versionCode": 9,
+        "versionName": "2.6"
+      }
+    ]
+  }
+}

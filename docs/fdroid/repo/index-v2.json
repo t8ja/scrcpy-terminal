@@ -1,0 +1,126 @@
+{
+  "repo": {
+    "name": {
+      "en-US": "Scrcpy Terminal F-Droid Repo"
+    },
+    "description": {
+      "en-US": "Official self-hosted F-Droid repository for Scrcpy Terminal — ultra-lean pure-Java Android 5.0+ wireless display terminal."
+    },
+    "icon": {
+      "en-US": {
+        "name": "/icons/icon.png",
+        "sha256": "4375dd520d398b9bacca89987f5c232d5cacb5468cda462a27952529c91fe636",
+        "size": 140136
+      }
+    },
+    "address": "https://t8ja.github.io/scrcpy-terminal/fdroid/repo",
+    "timestamp": 1798159907000,
+    "categories": {
+      "Connectivity": {
+        "name": {
+          "en-US": "Connectivity"
+        }
+      },
+      "System": {
+        "name": {
+          "en-US": "System"
+        }
+      }
+    }
+  },
+  "packages": {
+    "com.pixi3.scrcpy": {
+      "metadata": {
+        "added": 1798159905000,
+        "categories": [
+          "System",
+          "Connectivity"
+        ],
+        "changelog": "https://github.com/t8ja/scrcpy-terminal/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/t8ja/scrcpy-terminal/issues",
+        "lastUpdated": 1798159905000,
+        "license": "Apache-2.0",
+        "sourceCode": "https://github.com/t8ja/scrcpy-terminal",
+        "webSite": "https://t8ja.github.io/scrcpy-terminal/",
+        "featureGraphic": {
+          "en-US": {
+            "name": "/com.pixi3.scrcpy/en-US/featureGraphic_t34dXBYmVfsPyVmNuHGDrIxeYQpILEbqm0F2X3NhOFg=.png",
+            "sha256": "b77e1d5c162655fb0fc9598db87183ac8c5e610a482c46ea9b41765f73613858",
+            "size": 143506
+          }
+        },
+        "screenshots": {
+          "phone": {
+            "en-US": [
+              {
+                "name": "/com.pixi3.scrcpy/en-US/phoneScreenshots/1_launcher.png",
+                "sha256": "5dd7181767b82d854ac04c34f49a0e17f7cda91917bce76972d8f12adda42199",
+                "size": 100527
+              },
+              {
+                "name": "/com.pixi3.scrcpy/en-US/phoneScreenshots/2_stream_hud.png",
+                "sha256": "0caa7e2e34de43c9d58b8335fc3345626e215bbe6d2bf053029c61a039ea690c",
+                "size": 201358
+              }
+            ]
+          }
+        },
+        "authorName": "t8ja",
+        "name": {
+          "en-US": "Scrcpy Terminal"
+        },
+        "summary": {
+          "en-US": "Turn old Android 5.0+ devices into low-latency wireless scrcpy terminals"
+        },
+        "description": {
+          "en-US": "Scrcpy Terminal turns older Android 5.0+ tablets and phones into ultra-lean, low-latency wireless display terminals for modern Android smartphones.\n\nBuilt as a lightweight (~775 KB) pure-Java Android client with zero AndroidX dependencies and zero native .so libraries, it runs smoothly on 1 GB RAM devices across ARMv7, ARM64, and x86 architectures. Bundles the unmodified official Genymobile/scrcpy server v5.0.1 (Apache-2.0).\n\nKEY FEATURES\n- Broad legacy compatibility: Android 5.0+ (API 21+), ~44 MB RAM PSS, pure Java ADB TCP/IP with RSA authentication.\n- Zero-Reorder H.264 SPS Patcher: Patches incoming SPS NALUs on the fly (max_num_reorder_frames=0, max_dec_frame_buffering=1) to eliminate multi-frame reorder buffering on legacy MediaTek, ARM, and Intel decoders.\n- Low-latency decode pipeline: Dual-thread asynchronous MediaCodec (URGENT_DISPLAY), ADB receive-window backpressure, MediaTek vdec-lowlatency probing, and WIFI_MODE_FULL_HIGH_PERF WifiLock.\n- Mode C (Overlay Display): Recommended for Android 16; creates a native secondary display with full app launching and cleans up automatically on exit.\n- Mode B (Virtual Display): Native scrcpy virtual display (new_display) for Android 10-15 with a built-in app launcher (TYPE_START_APP).\n- Mode A (Main Screen Mirror): Full-screen or optional cropped mirroring with Host OLED Off and an in-stream OLED power toggle.\n- Auto-Fit display detection: Matches client native landscape resolution (aligned to 8 px H.264 macroblocks) and DPI automatically.\n- Android 16 fullscreen expansion: Forces non-resizable and portrait-locked apps to expand across landscape displays, plus an in-stream Full button.\n- Live HUD: Toggleable persistent telemetry showing resolution, FPS, dropped frames, decode latency, buffer depth, packet gap, bitrate, and ADB queue depth.\n- 3-stage Fix Host display rescue: Recovers host displays stuck dim or on a duplicate lockscreen after OLED power-off.\n\nREQUIREMENTS\n- Client (Terminal): Android 5.0+ (API 21+), hardware H.264 MediaCodec decoder, Wi-Fi.\n- Host (Phone): Android 5.0-16 with ADB over TCP/IP enabled (adb tcpip 5555).\n\nOPEN SOURCE & CREDITS\nLicensed under Apache License 2.0. Bundles unmodified scrcpy-server-v5.0.1 from Genymobile/scrcpy (Apache-2.0). Co-authored by t8ja and Neon.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/com.pixi3.scrcpy/en-US/icon_7cvbv3gCixdr6GZbcBvARykN4vR3l6Gl9reyl684CDM=.png",
+            "sha256": "edcbdbbf78028b176be8665b701bc047290de2f47797a1a5f6b7b297af380833",
+            "size": 96738
+          }
+        },
+        "preferredSigner": "63278919351cfa68d0c7f43857951f62b2b6ad746a589dc3a7eed989a6a0700b"
+      },
+      "versions": {
+        "55b63d93356a9a80e41cf3d9feb207ac7e6f9ff9d65eb15b91f38b521f25980d": {
+          "added": 1798159905000,
+          "file": {
+            "name": "/scrcpy-terminal-v2.6.apk",
+            "sha256": "55b63d93356a9a80e41cf3d9feb207ac7e6f9ff9d65eb15b91f38b521f25980d",
+            "size": 861063
+          },
+          "manifest": {
+            "versionName": "2.6",
+            "versionCode": 9,
+            "usesSdk": {
+              "minSdkVersion": 21,
+              "targetSdkVersion": 28
+            },
+            "signer": {
+              "sha256": [
+                "63278919351cfa68d0c7f43857951f62b2b6ad746a589dc3a7eed989a6a0700b"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.ACCESS_WIFI_STATE"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

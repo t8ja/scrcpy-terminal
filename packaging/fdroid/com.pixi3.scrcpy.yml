@@ -1,0 +1,37 @@
+Categories:
+  - System
+  - Connectivity
+License: Apache-2.0
+AuthorName: t8ja
+WebSite: https://t8ja.github.io/scrcpy-terminal/
+SourceCode: https://github.com/t8ja/scrcpy-terminal
+IssueTracker: https://github.com/t8ja/scrcpy-terminal/issues
+Changelog: https://github.com/t8ja/scrcpy-terminal/blob/HEAD/CHANGELOG.md
+
+AutoName: Scrcpy Terminal
+
+RepoType: git
+Repo: https://github.com/t8ja/scrcpy-terminal.git
+
+Builds:
+  - versionName: '2.6'
+    versionCode: 9
+    commit: 830c764000000000000000000000000000000000
+    submodules: true
+    rm:
+      - app/src/main/assets/scrcpy-server.jar
+      - releases
+    prebuild:
+      - pushd third_party/scrcpy
+      - ./gradlew :server:assembleRelease
+      - popd
+      - cp third_party/scrcpy/server/build/outputs/apk/release/server-release-unsigned.apk app/src/main/assets/scrcpy-server.jar
+    build:
+      - ./build_apk.sh --unsigned
+    output: app/build/outputs/apk/release/scrcpy-terminal-release-unsigned.apk
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags
+UpdateCheckData: build_apk.sh|VERSION_CODE=(\d+)|.|VERSION_NAME="([^"]+)"
+CurrentVersion: '2.6'
+CurrentVersionCode: 9
